@@ -1,4 +1,5 @@
 name: Template candidates
+run-name: Template candidates${{ inputs.request && format(' ({0})', inputs.request) || '' }}
 
 on:
   workflow_dispatch:
@@ -10,6 +11,10 @@ on:
         description: Most PRs to open in this run.
         required: false
         default: "5"
+      request:
+        description: An id the sender puts in this run's name, to find the run it started.
+        required: false
+        default: ""
 
 permissions:
   contents: read
