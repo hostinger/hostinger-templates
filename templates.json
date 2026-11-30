@@ -6634,25 +6634,74 @@
     },
     {
       "id": "shadcn-admin",
-      "name": "shadcn-admin",
-      "summary": "",
-      "description": "",
+      "name": "Shadcn Admin",
+      "summary": "A React admin dashboard built with shadcn UI, with charts, data tables, auth screens and theme settings.",
+      "description": "Shadcn Admin is an open-source admin dashboard UI built with React, Vite, Tailwind CSS and shadcn UI components, for developers who need an internal tool, back office or SaaS control panel with a modern, accessible layout. It includes a dashboard with charts, searchable task and user tables, chats, apps and settings pages, sign-in and error screens, and a settings drawer for theme, layout and right-to-left direction.",
       "bucket": "Technical and SaaS",
-      "categories": [],
-      "whoItsFor": "",
+      "categories": [
+        "Dashboard",
+        "SaaS"
+      ],
+      "whoItsFor": "A developer building an internal tool or admin panel",
       "demoUrl": "https://shadcn-admin.hostingertemplates.com",
       "classification": {
-        "categories": [],
-        "useCases": [],
-        "frameworks": []
+        "categories": [
+          "dashboard",
+          "admin",
+          "saas"
+        ],
+        "useCases": [
+          "admin",
+          "analytics",
+          "internal"
+        ],
+        "frameworks": [
+          "react",
+          "vite",
+          "tailwindcss"
+        ]
       },
-      "features": [],
+      "features": [
+        {
+          "id": "dashboard-with-charts",
+          "name": "Dashboard with charts",
+          "description": "Revenue, subscription and sales stat cards, a monthly overview bar chart and a recent sales list."
+        },
+        {
+          "id": "data-tables",
+          "name": "Searchable data tables",
+          "description": "Tasks and users tables with search, column filters, sorting, pagination and bulk actions, kept in the page URL."
+        },
+        {
+          "id": "auth-and-error-pages",
+          "name": "Auth and error pages",
+          "description": "Sign-in, sign-up, forgot password and OTP screens with form validation, plus unauthorized, forbidden, not found, server error and maintenance pages."
+        },
+        {
+          "id": "theme-and-layout-settings",
+          "name": "Theme and layout settings",
+          "description": "A settings drawer for light, dark or system theme, sidebar style, layout mode and right-to-left direction."
+        }
+      ],
       "technology": {
-        "languages": [],
-        "frameworks": [],
-        "styling": [],
-        "data": [],
-        "deployment": []
+        "languages": [
+          "TypeScript"
+        ],
+        "frameworks": [
+          "React",
+          "Vite"
+        ],
+        "styling": [
+          "Tailwind CSS",
+          "shadcn UI (Radix UI) components"
+        ],
+        "data": [
+          "Seeded sample data generated with Faker in the browser",
+          "Mock sign-in stored in a Zustand store"
+        ],
+        "deployment": [
+          "Static production output in dist/"
+        ]
       },
       "compatibility": {
         "runtimes": [
@@ -6705,7 +6754,14 @@
           "height": 900
         }
       },
-      "searchTerms": []
+      "searchTerms": [
+        "react admin",
+        "admin panel",
+        "back office",
+        "shadcn ui dashboard",
+        "tailwind dashboard",
+        "data table"
+      ]
     }
   ],
   "retired": []
