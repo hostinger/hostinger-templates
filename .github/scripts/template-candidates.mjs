@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { createClient } from './repo-evaluation/github.mjs';
 import { SUPPORTED_NODE_MAJORS, satisfiesMajor } from './repo-evaluation/rules.mjs';
@@ -118,6 +119,87 @@ export function pickCandidates({ results, deploys = [], failures = [], exclude =
     });
   }
   return { picked, skipped };
+}
+
+export const CANDIDATES_WORKFLOW = 'template-candidates.yml';
+
+export const sourceLabel = ({ repository, appDir }) => (appDir ? `${repository}:${appDir}` : repository);
+
+export function preparedOutcome(jobs, picked) {
+  const conclusion = (item) => jobs.find((job) => job.name.startsWith('prepare (') && job.name.endsWith(`, ${item.branch})`))?.conclusion ?? null;
+  return {
+    built: picked.filter((item) => conclusion(item) === 'success'),
+    failed: picked.filter((item) => ![null, 'success'].includes(conclusion(item))),
+    notPrepared: picked.filter((item) => conclusion(item) === null),
+  };
+}
+
+export async function sendRound({ api, request, picked, deadline, now = Date.now, wait = sleep, findMs = 5000, pollMs = 30000 }) {
+  const unfinished = (run) => ({ run, unfinished: true, built: [], failed: [], notPrepared: picked });
+  await api(
+    'POST',
+    `/actions/workflows/${CANDIDATES_WORKFLOW}/dispatches`,
+    { ref: 'main', inputs: { repositories: picked.map(sourceLabel).join(' '), limit: String(picked.length), request } },
+    { raw: true },
+  );
+  let run = null;
+  while (!run) {
+    const { workflow_runs: runs } = await api('GET', `/actions/workflows/${CANDIDATES_WORKFLOW}/runs?event=workflow_dispatch&per_page=20`);
+    run = runs.find((item) => item.display_title.endsWith(`(${request})`)) ?? null;
+    if (!run) {
+      if (now() > deadline) {
+        return unfinished(null);
+      }
+      await wait(findMs);
+    }
+  }
+  while (run.status !== 'completed') {
+    if (now() > deadline) {
+      return unfinished(run.html_url);
+    }
+    await wait(pollMs);
+    run = await api('GET', `/actions/runs/${run.id}`);
+  }
+  const { jobs } = await api('GET', `/actions/runs/${run.id}/jobs?per_page=100`);
+  return { run: run.html_url, unfinished: false, ...preparedOutcome(jobs, picked) };
+}
+
+export async function proposeCandidates({ target, rounds, pick, send, outOfTime }) {
+  const sent = [];
+  const outcomes = [];
+  let built = 0;
+  for (let round = 1; round <= rounds && built < target; round++) {
+    if (outOfTime()) {
+      return { built, outcomes, stop: 'no time was left for another round' };
+    }
+    const picked = pick({ limit: target - built, exclude: sent });
+    if (!picked.length) {
+      return { built, outcomes, stop: 'no new deployable repositories were left' };
+    }
+    sent.push(...picked);
+    const outcome = await send(round, picked);
+    outcomes.push({ round, picked, ...outcome });
+    built += outcome.built.length;
+    if (outcome.unfinished) {
+      return { built, outcomes, stop: `time ran out while round ${round} was still preparing` };
+    }
+  }
+  return { built, outcomes, stop: built >= target ? `${built} candidates prepared` : `${rounds} rounds were used` };
+}
+
+export function proposeReport({ target, result }) {
+  const names = (items) => items.map((item) => `\`${sourceLabel(item)}\``).join(', ') || '—';
+  const lines = ['## Template candidates', '', `${result.built} of ${target} candidates prepared; the scan stopped because ${result.stop}.`];
+  if (result.outcomes.length) {
+    lines.push('', '| Round | Sent | Prepared | Failed to prepare | Run |', '| --- | --- | --- | --- | --- |');
+    for (const outcome of result.outcomes) {
+      const failed = [...outcome.failed.map((item) => `\`${sourceLabel(item)}\``), ...outcome.notPrepared.map((item) => `\`${sourceLabel(item)}\` (not picked by the run)`)];
+      lines.push(
+        `| ${outcome.round} | ${names(outcome.picked)} | ${outcome.unfinished ? 'still preparing' : names(outcome.built)} | ${outcome.unfinished ? '—' : failed.join(', ') || '—'} | ${outcome.run ? `[run](${outcome.run})` : '—'} |`,
+      );
+    }
+  }
+  return lines.join('\n');
 }
 
 export function chooseTrack({ releases, defaultBranch, now = new Date() }) {
@@ -510,13 +592,12 @@ async function copyCandidate(candidate, id) {
   return { source, entries, entry };
 }
 
-async function pick(args) {
+async function pickContext(args) {
   const results = readJson(optionValue(args, '--results'));
   const deploysFile = optionValue(args, '--deploys');
   const deploys = deploysFile && existsSync(deploysFile) ? readJson(deploysFile) : [];
   const failuresFile = optionValue(args, '--failures');
   const failures = failuresFile && existsSync(failuresFile) ? readJson(failuresFile) : [];
-  const limit = Number(optionValue(args, '--limit') ?? 5);
   const api = createApi(process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN, templatesRepository());
   const pulls = [];
   for (let page = 1; ; page++) {
@@ -526,15 +607,12 @@ async function pick(args) {
       break;
     }
   }
-  const { picked, skipped } = pickCandidates({
-    results,
-    deploys,
-    failures,
-    catalog: readJson(CATALOG),
-    pulls,
-    takenIds: await readApplicationSlugs(),
-    limit,
-  });
+  return { api, candidates: { results, deploys, failures, catalog: readJson(CATALOG), pulls, takenIds: await readApplicationSlugs() } };
+}
+
+async function pick(args) {
+  const { candidates } = await pickContext(args);
+  const { picked, skipped } = pickCandidates({ ...candidates, limit: Number(optionValue(args, '--limit') ?? 5) });
   writeFileSync('candidates.json', JSON.stringify(picked, null, 2));
   output('candidates', JSON.stringify(picked.map(({ id, branch }) => ({ id, branch }))));
   output('repositories', picked.map((item) => (item.appDir ? `${item.repository}:${item.appDir}` : item.repository)).join(' '));
@@ -544,6 +622,24 @@ async function pick(args) {
     lines.push('', '| Deployable repository | Skipped because |', '| --- | --- |', ...skipped.map((item) => `| \`${item.repository}\` | ${item.reason.replace(/\|/g, '\\|')} |`));
   }
   report(lines.join('\n'));
+}
+
+async function propose(args) {
+  const target = Number(optionValue(args, '--target') ?? 5);
+  const rounds = Number(optionValue(args, '--rounds') ?? 4);
+  const minutes = Number(optionValue(args, '--minutes') ?? 40);
+  const request = optionValue(args, '--request') ?? String(Date.now());
+  const { api, candidates } = await pickContext(args);
+  const started = Date.now();
+  const result = await proposeCandidates({
+    target,
+    rounds,
+    pick: ({ limit, exclude }) => pickCandidates({ ...candidates, exclude, limit }).picked,
+    send: (round, picked) => sendRound({ api, request: `${request}-${round}`, picked, deadline: started + (minutes + 15) * 60 * 1000 }),
+    outOfTime: () => Date.now() > started + minutes * 60 * 1000,
+  });
+  output('prepared', String(result.built));
+  report(proposeReport({ target, result }));
 }
 
 async function prepare(id, args) {
@@ -841,6 +937,7 @@ async function restack() {
 
 const COMMANDS = {
   pick: (_id, args) => pick(args),
+  propose: (_id, args) => propose(args),
   prepare,
   settle,
   capture,
@@ -857,7 +954,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     if (!COMMANDS[command]) {
       throw new Error(
-        'Usage: template-candidates.mjs pick --results results.json [--deploys deploy-outcomes.json] [--failures prepare-failures.json] [--limit 5] | prepare <id> | settle <id> | capture <id> --from <dir> --out <dir> | open <id> --prepared <dir> [--dry-run] | brief | collect-copy <id> --out <dir> | apply-copy --pull <number> --copy <dir> [--dry-run] | restack',
+        'Usage: template-candidates.mjs pick --results results.json [--deploys deploy-outcomes.json] [--failures prepare-failures.json] [--limit 5] | propose --results results.json [--deploys deploy-outcomes.json] [--failures prepare-failures.json] [--target 5] [--rounds 4] [--minutes 40] [--request <id>] | prepare <id> | settle <id> | capture <id> --from <dir> --out <dir> | open <id> --prepared <dir> [--dry-run] | brief | collect-copy <id> --out <dir> | apply-copy --pull <number> --copy <dir> [--dry-run] | restack',
       );
     }
     await COMMANDS[command](id, rest);
