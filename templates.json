@@ -6631,6 +6631,81 @@
         "tailwind marketing site",
         "astro starter"
       ]
+    },
+    {
+      "id": "shadcn-admin",
+      "name": "shadcn-admin",
+      "summary": "",
+      "description": "",
+      "bucket": "Technical and SaaS",
+      "categories": [],
+      "whoItsFor": "",
+      "demoUrl": "https://shadcn-admin.hostingertemplates.com",
+      "classification": {
+        "categories": [],
+        "useCases": [],
+        "frameworks": []
+      },
+      "features": [],
+      "technology": {
+        "languages": [],
+        "frameworks": [],
+        "styling": [],
+        "data": [],
+        "deployment": []
+      },
+      "compatibility": {
+        "runtimes": [
+          {
+            "name": "Node.js",
+            "versions": [
+              "24+"
+            ]
+          }
+        ]
+      },
+      "deploy": {
+        "outputDirectory": "dist",
+        "nodeVersion": 24
+      },
+      "routes": [
+        "/"
+      ],
+      "source": {
+        "repository": "satnaing/shadcn-admin",
+        "track": "branch",
+        "ref": "main",
+        "commit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
+        "license": "MIT"
+      },
+      "media": {
+        "thumbnail": {
+          "path": "templates/shadcn-admin/preview/shadcn-admin-thumbnail.png",
+          "url": "https://github.com/hostinger/hostinger-templates/blob/main/templates/shadcn-admin/preview/shadcn-admin-thumbnail.png?raw=true",
+          "source": "viewport",
+          "width": 1440,
+          "height": 900,
+          "aspectRatio": "16:10",
+          "variants": [
+            {
+              "width": 480,
+              "path": "templates/shadcn-admin/preview/shadcn-admin-thumbnail-480.webp"
+            },
+            {
+              "width": 960,
+              "path": "templates/shadcn-admin/preview/shadcn-admin-thumbnail-960.webp"
+            }
+          ]
+        },
+        "preview": {
+          "path": "templates/shadcn-admin/preview/shadcn-admin-homepage.png",
+          "url": "https://github.com/hostinger/hostinger-templates/blob/main/templates/shadcn-admin/preview/shadcn-admin-homepage.png?raw=true",
+          "source": "fullPage",
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "searchTerms": []
     }
   ],
   "retired": []
