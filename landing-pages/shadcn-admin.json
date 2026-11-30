@@ -1,0 +1,45 @@
+{
+  "landingPage": {
+    "enabled": true,
+    "popular": false,
+    "recommended": false,
+    "heroTitle": "React admin dashboard template with shadcn UI",
+    "heroDescription": "The open-source Shadcn Admin dashboard for React, with charts, data tables, auth screens and theme settings, deployed on Hostinger at a reviewed version.",
+    "about": "Shadcn Admin is an open-source admin dashboard UI built with React, Vite, Tailwind CSS and shadcn UI components. It suits developers building an internal tool, back office or SaaS control panel who want a modern, accessible layout to start from. The dashboard opens with revenue and sales stat cards, a monthly overview chart and a recent sales list. Tasks and users pages have searchable, filterable tables with bulk actions, alongside chats, apps, settings and help center pages, sign-in, sign-up and OTP screens, and error pages. A settings drawer switches light and dark themes, sidebar and layout styles and right-to-left direction. Sign-in is mocked and all data is sample data, so you connect your own backend and replace the demo names. Hostinger deploys the original project at a version we have checked, with its MIT license.",
+    "features": [
+      {
+        "title": "Dashboard with charts",
+        "description": "Revenue, subscription and sales stat cards, a monthly overview bar chart and a recent sales list."
+      },
+      {
+        "title": "Searchable data tables",
+        "description": "Tasks and users tables with search, column filters, sorting, pagination and bulk actions."
+      },
+      {
+        "title": "Auth screens",
+        "description": "Sign-in, sign-up, forgot password and OTP screens with form validation, ready to connect to your backend."
+      },
+      {
+        "title": "Error pages",
+        "description": "Styled unauthorized, forbidden, not found, server error and maintenance pages."
+      },
+      {
+        "title": "Theme and layout settings",
+        "description": "A settings drawer for light, dark or system theme, sidebar style and layout mode."
+      },
+      {
+        "title": "Right-to-left support",
+        "description": "Switch the whole dashboard to right-to-left direction for languages such as Arabic or Hebrew."
+      },
+      {
+        "title": "Chats and apps pages",
+        "description": "An inbox-style chats page and an app integrations list with search and a connected filter."
+      }
+    ],
+    "metaTitle": "React Admin Dashboard Template - Shadcn Admin",
+    "metaDescription": "Build an internal tool or SaaS back office with Shadcn Admin: charts, data tables, auth screens and theme settings in React. Deploy it on Hostinger.",
+    "short": "React admin dashboard with charts, data tables and auth screens.",
+    "long": "Shadcn Admin is the open-source React and Vite admin dashboard built with shadcn UI and Tailwind CSS, with charts, searchable data tables, auth and error pages, light and dark themes and right-to-left support.",
+    "kbUrl": null
+  }
+}

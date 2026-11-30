@@ -45,6 +45,7 @@ updates:
       - "/templates/route-library-halloween"
       - "/templates/screwfast"
       - "/templates/seating-plan"
+      - "/templates/shadcn-admin"
       - "/templates/showcase"
       - "/templates/split-the-rent"
       - "/templates/status"
