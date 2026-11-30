@@ -67,10 +67,11 @@ The scan runs every Monday in that private repository, so the candidate list
 stays private. It keeps the **Node.js template candidates** issue there up to
 date, and it never deploys on its own. It then sends five new deployable
 repositories to this repository's `template-candidates` workflow and waits for
-the run. When some fail to prepare, it sends the next ones, until five have
-prepared or four rounds have run. To have enough for those rounds, it reads
-deeper pages of the discovery queries until it holds fifteen new deployable
-repositories or runs out of pages.
+the run. When some fail to prepare, it sends the next ones. It stops when five
+have prepared, when no new deployable repositories are left, after four rounds,
+or after about 35 minutes. To have enough for those rounds, it reads deeper
+pages of the discovery queries, up to six, until it holds fifteen new
+deployable repositories.
 
 Every run, scheduled or manual, also records its results on that repository's
 `repo-scan-log` branch, which nothing merges into `main`. `scan-log/README.md`

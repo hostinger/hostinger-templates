@@ -149,9 +149,9 @@ Optionally it deploys the ones that pass to the preview account. See
 
 `Template candidates` (`.github/workflows/template-candidates.yml`) runs when
 the private scan sends it new deployable repositories. The scan sends five,
-waits for the run, and sends the next ones for any that failed to prepare,
-until five have prepared or four rounds have run. For each repository it
-copies the repository at a pinned release or commit, installs, builds and
+waits for the run, and sends the next ones for any that failed to prepare. It
+stops when five have prepared, when no new deployable repositories are left,
+after four rounds, or after about 35 minutes. For each repository it copies the repository at a pinned release or commit, installs, builds and
 audits it, and captures the screenshots, with no secrets in those jobs. The
 rest happens in the private `hostinger/hostinger-templates-automation`
 repository, so neither the HostingerBot key nor the Anthropic key reaches
