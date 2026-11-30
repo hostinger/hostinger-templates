@@ -125,8 +125,18 @@ export const CANDIDATES_WORKFLOW = 'template-candidates.yml';
 
 export const sourceLabel = ({ repository, appDir }) => (appDir ? `${repository}:${appDir}` : repository);
 
+export const MAX_JOB_NAME = 100;
+
+export function shownJobName(name) {
+  return name.length > MAX_JOB_NAME ? `${name.slice(0, MAX_JOB_NAME - 3)}...` : name;
+}
+
 export function preparedOutcome(jobs, picked) {
-  const conclusion = (item) => jobs.find((job) => job.name.startsWith('prepare (') && job.name.endsWith(`, ${item.branch})`))?.conclusion ?? null;
+  const conclusion = (item) =>
+    jobs.find((job) => {
+      const id = job.name.match(/^prepare \(([^,]+), /)?.[1];
+      return id !== undefined && job.name === shownJobName(`prepare (${id}, ${item.branch})`);
+    })?.conclusion ?? null;
   return {
     built: picked.filter((item) => conclusion(item) === 'success'),
     failed: picked.filter((item) => ![null, 'success'].includes(conclusion(item))),
@@ -134,33 +144,68 @@ export function preparedOutcome(jobs, picked) {
   };
 }
 
-export async function sendRound({ api, request, picked, deadline, now = Date.now, wait = sleep, findMs = 5000, pollMs = 30000 }) {
-  const unfinished = (run) => ({ run, unfinished: true, built: [], failed: [], notPrepared: picked });
-  await api(
+export async function sendRound({
+  api,
+  request,
+  picked,
+  deadline,
+  now = Date.now,
+  wait = sleep,
+  log = console.log,
+  findMs = 5000,
+  findLimitMs = 5 * 60 * 1000,
+  pollMs = 30000,
+}) {
+  const nothing = { built: [], failed: [], notPrepared: picked };
+  const read = async (path) => {
+    try {
+      return await api('GET', path);
+    } catch (error) {
+      log(`Reading ${path} failed, reading it again: ${error.message}`);
+      return null;
+    }
+  };
+  const reply = await api(
     'POST',
     `/actions/workflows/${CANDIDATES_WORKFLOW}/dispatches`,
-    { ref: 'main', inputs: { repositories: picked.map(sourceLabel).join(' '), limit: String(picked.length), request } },
+    { ref: 'main', inputs: { repositories: picked.map(sourceLabel).join(' '), limit: String(picked.length), request }, return_run_details: true },
     { raw: true },
   );
-  let run = null;
+  const details = reply ? JSON.parse(reply) : null;
+  let run = details?.workflow_run_id ? { id: details.workflow_run_id, html_url: details.html_url, status: 'queued' } : null;
+  const findUntil = Math.min(deadline, now() + findLimitMs);
   while (!run) {
-    const { workflow_runs: runs } = await api('GET', `/actions/workflows/${CANDIDATES_WORKFLOW}/runs?event=workflow_dispatch&per_page=20`);
-    run = runs.find((item) => item.display_title.endsWith(`(${request})`)) ?? null;
+    const listed = await read(`/actions/workflows/${CANDIDATES_WORKFLOW}/runs?event=workflow_dispatch&per_page=20`);
+    run = listed?.workflow_runs.find((item) => item.display_title.endsWith(`(${request})`)) ?? null;
     if (!run) {
-      if (now() > deadline) {
-        return unfinished(null);
+      if (now() > findUntil) {
+        return { run: null, unfinished: false, neverStarted: true, ...nothing };
       }
       await wait(findMs);
     }
   }
   while (run.status !== 'completed') {
     if (now() > deadline) {
-      return unfinished(run.html_url);
+      return { run: run.html_url, unfinished: true, ...nothing };
     }
     await wait(pollMs);
-    run = await api('GET', `/actions/runs/${run.id}`);
+    run = (await read(`/actions/runs/${run.id}`)) ?? run;
   }
-  const { jobs } = await api('GET', `/actions/runs/${run.id}/jobs?per_page=100`);
+  let jobs = null;
+  while (!jobs) {
+    jobs = (await read(`/actions/runs/${run.id}/jobs?per_page=100`))?.jobs ?? null;
+    if (!jobs) {
+      if (now() > deadline) {
+        return { run: run.html_url, unfinished: true, ...nothing };
+      }
+      await wait(findMs);
+    }
+  }
+  const prepared = jobs.some((job) => job.name.startsWith('prepare ('));
+  const pickJob = jobs.find((job) => job.name === 'pick');
+  if (!prepared && pickJob?.conclusion !== 'success') {
+    return { run: run.html_url, unfinished: false, runFailed: run.conclusion ?? pickJob?.conclusion ?? 'unknown', ...nothing };
+  }
   return { run: run.html_url, unfinished: false, ...preparedOutcome(jobs, picked) };
 }
 
@@ -168,36 +213,55 @@ export async function proposeCandidates({ target, rounds, pick, send, outOfTime 
   const sent = [];
   const outcomes = [];
   let built = 0;
+  const stop = (reason, failed = false) => ({ built, outcomes, sent, stop: reason, failed });
   for (let round = 1; round <= rounds && built < target; round++) {
     if (outOfTime()) {
-      return { built, outcomes, stop: 'no time was left for another round' };
+      return stop('no time was left for another round');
     }
     const picked = pick({ limit: target - built, exclude: sent });
     if (!picked.length) {
-      return { built, outcomes, stop: 'no new deployable repositories were left' };
+      return stop('no new deployable repositories were left');
     }
     sent.push(...picked);
-    const outcome = await send(round, picked);
+    let outcome;
+    try {
+      outcome = await send(round, picked);
+    } catch (error) {
+      outcomes.push({ round, picked, run: null, unfinished: false, error: error.message, built: [], failed: [], notPrepared: picked });
+      return stop(`round ${round} could not be sent: ${error.message}`, true);
+    }
     outcomes.push({ round, picked, ...outcome });
     built += outcome.built.length;
     if (outcome.unfinished) {
-      return { built, outcomes, stop: `time ran out while round ${round} was still preparing` };
+      return stop(`time ran out while round ${round} was still preparing`);
+    }
+    if (outcome.neverStarted) {
+      return stop(`round ${round}'s run never started`, true);
+    }
+    if (outcome.runFailed) {
+      return stop(`round ${round}'s run ended ${outcome.runFailed} before preparing anything`, true);
     }
   }
-  return { built, outcomes, stop: built >= target ? `${built} candidates prepared` : `${rounds} rounds were used` };
+  return stop(built >= target ? `${built} candidates prepared` : `${rounds} rounds were used`);
 }
 
-export function proposeReport({ target, result }) {
-  const names = (items) => items.map((item) => `\`${sourceLabel(item)}\``).join(', ') || '—';
+export function proposeReport({ target, result, skipped = [], left = [] }) {
+  const label = (item) => `\`${sourceLabel(item)}\``;
+  const names = (items) => items.map(label).join(', ') || '—';
   const lines = ['## Template candidates', '', `${result.built} of ${target} candidates prepared; the scan stopped because ${result.stop}.`];
   if (result.outcomes.length) {
     lines.push('', '| Round | Sent | Prepared | Failed to prepare | Run |', '| --- | --- | --- | --- | --- |');
     for (const outcome of result.outcomes) {
-      const failed = [...outcome.failed.map((item) => `\`${sourceLabel(item)}\``), ...outcome.notPrepared.map((item) => `\`${sourceLabel(item)}\` (not picked by the run)`)];
-      lines.push(
-        `| ${outcome.round} | ${names(outcome.picked)} | ${outcome.unfinished ? 'still preparing' : names(outcome.built)} | ${outcome.unfinished ? '—' : failed.join(', ') || '—'} | ${outcome.run ? `[run](${outcome.run})` : '—'} |`,
-      );
+      const status = outcome.error ? 'not sent' : outcome.neverStarted ? 'run never started' : outcome.runFailed ? `run ${outcome.runFailed}` : outcome.unfinished ? 'still preparing' : null;
+      const failed = [...outcome.failed.map(label), ...outcome.notPrepared.map((item) => `${label(item)} (not picked by the run)`)];
+      lines.push(`| ${outcome.round} | ${names(outcome.picked)} | ${status ?? names(outcome.built)} | ${status ? '—' : failed.join(', ') || '—'} | ${outcome.run ? `[run](${outcome.run})` : '—'} |`);
     }
+  }
+  if (left.length) {
+    lines.push('', `Deployable but not sent this week: ${names(left)}.`);
+  }
+  if (skipped.length) {
+    lines.push('', '| Deployable repository | Skipped because |', '| --- | --- |', ...skipped.map((item) => `| \`${item.repository}\` | ${item.reason.replace(/\|/g, '\\|')} |`));
   }
   return lines.join('\n');
 }
@@ -630,6 +694,7 @@ async function propose(args) {
   const minutes = Number(optionValue(args, '--minutes') ?? 40);
   const request = optionValue(args, '--request') ?? String(Date.now());
   const { api, candidates } = await pickContext(args);
+  const { skipped } = pickCandidates({ ...candidates, limit: Infinity });
   const started = Date.now();
   const result = await proposeCandidates({
     target,
@@ -638,8 +703,12 @@ async function propose(args) {
     send: (round, picked) => sendRound({ api, request: `${request}-${round}`, picked, deadline: started + (minutes + 15) * 60 * 1000 }),
     outOfTime: () => Date.now() > started + minutes * 60 * 1000,
   });
+  const left = pickCandidates({ ...candidates, exclude: result.sent, limit: Infinity }).picked;
   output('prepared', String(result.built));
-  report(proposeReport({ target, result }));
+  report(proposeReport({ target, result, skipped, left }));
+  if (result.failed) {
+    process.exitCode = 1;
+  }
 }
 
 async function prepare(id, args) {

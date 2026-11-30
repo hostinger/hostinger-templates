@@ -21,6 +21,7 @@ import {
   renderBody,
   safeOutputDirectory,
   sendRound,
+  shownJobName,
   skeletonEntry,
   webpWidth,
   withEntry,
@@ -325,6 +326,23 @@ test('preparedOutcome reads which candidates prepared from the run jobs, by bran
   assert.deepEqual(notPrepared.map((item) => item.repository), ['acme/dropped']);
 });
 
+test('preparedOutcome matches job names GitHub cut to 100 characters', () => {
+  const long = sent('imbhargav5/nextbase-nextjs-supabase-starter');
+  const longFailure = sent('LubomirGeorgiev/cloudflare-workers-nextjs-saas-template');
+  const name = (id, item) => shownJobName(`prepare (${id}, ${item.branch})`);
+  const jobs = [
+    { name: name('nextbase-nextjs-supabase-starter', long), conclusion: 'success' },
+    { name: name('cloudflare-workers-nextjs-saas-template', longFailure), conclusion: 'failure' },
+  ];
+
+  assert.equal(jobs[0].name.length, 100);
+  assert.ok(jobs[0].name.endsWith('...'));
+  const { built, failed, notPrepared } = preparedOutcome(jobs, [long, longFailure]);
+  assert.deepEqual(built, [long]);
+  assert.deepEqual(failed, [longFailure]);
+  assert.deepEqual(notPrepared, []);
+});
+
 const fakeGitHub = (script) => {
   const calls = [];
   const api = async (method, path, body = null, options = {}) => {
@@ -334,6 +352,9 @@ const fakeGitHub = (script) => {
       throw new Error(`unexpected ${method} ${path}`);
     }
     assert.equal(`${method} ${path}`, answer.call);
+    if (answer.error) {
+      throw new Error(answer.error);
+    }
     return answer.reply;
   };
   return { api, calls };
@@ -344,22 +365,23 @@ const clock = (step) => {
   return { now: () => time, wait: async (ms) => { time += ms * step; } };
 };
 
-test('sendRound starts Template candidates, finds its run by request and counts the prepared candidates', async () => {
+const quiet = () => {};
+
+const DISPATCH = 'POST /actions/workflows/template-candidates.yml/dispatches';
+const RUNS = 'GET /actions/workflows/template-candidates.yml/runs?event=workflow_dispatch&per_page=20';
+
+test('sendRound polls the run the dispatch reply names and counts the prepared candidates', async () => {
   const picked = [sent('acme/ok'), sent('acme/monorepo', 'apps/web')];
-  const run = { id: 42, display_title: 'Template candidates (777-2)', html_url: 'https://github.com/runs/42' };
+  const run = { id: 42, html_url: 'https://github.com/runs/42' };
   const { api, calls } = fakeGitHub([
-    { call: 'POST /actions/workflows/template-candidates.yml/dispatches', reply: '' },
-    { call: 'GET /actions/workflows/template-candidates.yml/runs?event=workflow_dispatch&per_page=20', reply: { workflow_runs: [] } },
-    {
-      call: 'GET /actions/workflows/template-candidates.yml/runs?event=workflow_dispatch&per_page=20',
-      reply: { workflow_runs: [{ id: 9, display_title: 'Template candidates (777-1)' }, { ...run, status: 'queued' }] },
-    },
+    { call: DISPATCH, reply: JSON.stringify({ workflow_run_id: 42, run_url: 'https://api.github.com/runs/42', html_url: run.html_url }) },
     { call: 'GET /actions/runs/42', reply: { ...run, status: 'in_progress' } },
-    { call: 'GET /actions/runs/42', reply: { ...run, status: 'completed' } },
+    { call: 'GET /actions/runs/42', reply: { ...run, status: 'completed', conclusion: 'failure' } },
     {
       call: 'GET /actions/runs/42/jobs?per_page=100',
       reply: {
         jobs: [
+          { name: 'pick', conclusion: 'success' },
           { name: 'prepare (ok, template-candidate/acme-ok)', conclusion: 'success' },
           { name: 'prepare (monorepo-web, template-candidate/acme-monorepo-apps-web)', conclusion: 'failure' },
         ],
@@ -368,47 +390,100 @@ test('sendRound starts Template candidates, finds its run by request and counts 
   ]);
   const { now, wait } = clock(1);
 
-  const outcome = await sendRound({ api, request: '777-2', picked, deadline: 10 * 60 * 1000, now, wait });
+  const outcome = await sendRound({ api, request: '777-2', picked, deadline: 10 * 60 * 1000, now, wait, log: quiet });
 
   assert.deepEqual(calls[0].body, {
     ref: 'main',
     inputs: { repositories: 'acme/ok acme/monorepo:apps/web', limit: '2', request: '777-2' },
+    return_run_details: true,
   });
   assert.equal(calls[0].options.raw, true);
   assert.equal(outcome.run, 'https://github.com/runs/42');
   assert.equal(outcome.unfinished, false);
+  assert.equal(outcome.runFailed, undefined);
   assert.deepEqual(outcome.built.map((item) => item.repository), ['acme/ok']);
   assert.deepEqual(outcome.failed.map((item) => item.repository), ['acme/monorepo']);
+});
+
+test('sendRound finds its run by request when the dispatch reply has no run id, and reads through failed reads', async () => {
+  const picked = [sent('acme/ok')];
+  const run = { id: 42, display_title: 'Template candidates (777-2)', html_url: 'https://github.com/runs/42' };
+  const { api } = fakeGitHub([
+    { call: DISPATCH, reply: '' },
+    { call: RUNS, reply: { workflow_runs: [] } },
+    { call: RUNS, error: 'GET runs returned 502' },
+    { call: RUNS, reply: { workflow_runs: [{ id: 9, display_title: 'Template candidates (777-1)' }, { ...run, status: 'queued' }] } },
+    { call: 'GET /actions/runs/42', error: 'fetch failed' },
+    { call: 'GET /actions/runs/42', reply: { ...run, status: 'completed', conclusion: 'success' } },
+    { call: 'GET /actions/runs/42/jobs?per_page=100', error: 'GET jobs returned 503' },
+    { call: 'GET /actions/runs/42/jobs?per_page=100', reply: { jobs: [{ name: 'prepare (ok, template-candidate/acme-ok)', conclusion: 'success' }] } },
+  ]);
+  const { now, wait } = clock(1);
+  const logged = [];
+
+  const outcome = await sendRound({ api, request: '777-2', picked, deadline: 10 * 60 * 1000, now, wait, log: (line) => logged.push(line) });
+
+  assert.equal(outcome.run, 'https://github.com/runs/42');
+  assert.deepEqual(outcome.built, picked);
+  assert.equal(logged.length, 3);
 });
 
 test('sendRound stops waiting at its deadline and reports the run as unfinished', async () => {
   const picked = [sent('acme/slow')];
   const run = { id: 7, display_title: 'Template candidates (1-1)', html_url: 'https://github.com/runs/7', status: 'in_progress' };
   const { api } = fakeGitHub([
-    { call: 'POST /actions/workflows/template-candidates.yml/dispatches', reply: '' },
-    { call: 'GET /actions/workflows/template-candidates.yml/runs?event=workflow_dispatch&per_page=20', reply: { workflow_runs: [run] } },
+    { call: DISPATCH, reply: '' },
+    { call: RUNS, reply: { workflow_runs: [run] } },
     { call: 'GET /actions/runs/7', reply: run },
     { call: 'GET /actions/runs/7', reply: run },
   ]);
   const { now, wait } = clock(1);
 
-  const outcome = await sendRound({ api, request: '1-1', picked, deadline: 45 * 1000, now, wait, pollMs: 30 * 1000 });
+  const outcome = await sendRound({ api, request: '1-1', picked, deadline: 45 * 1000, now, wait, pollMs: 30 * 1000, log: quiet });
 
   assert.deepEqual(outcome, { run: 'https://github.com/runs/7', unfinished: true, built: [], failed: [], notPrepared: picked });
 });
 
-test('sendRound gives up looking for a run that never appears once its deadline passes', async () => {
-  const { api } = fakeGitHub([
-    { call: 'POST /actions/workflows/template-candidates.yml/dispatches', reply: '' },
-    { call: 'GET /actions/workflows/template-candidates.yml/runs?event=workflow_dispatch&per_page=20', reply: { workflow_runs: [] } },
-    { call: 'GET /actions/workflows/template-candidates.yml/runs?event=workflow_dispatch&per_page=20', reply: { workflow_runs: [] } },
+test('sendRound stops looking for a run that never starts after a few minutes', async () => {
+  const { api, calls } = fakeGitHub([
+    { call: DISPATCH, reply: '' },
+    ...Array.from({ length: 5 }, () => ({ call: RUNS, reply: { workflow_runs: [] } })),
   ]);
   const { now, wait } = clock(1);
 
-  const outcome = await sendRound({ api, request: '1-1', picked: [sent('acme/lost')], deadline: 4000, now, wait });
+  const outcome = await sendRound({ api, request: '1-1', picked: [sent('acme/lost')], deadline: 60 * 60 * 1000, now, wait, findMs: 60 * 1000, findLimitMs: 3 * 60 * 1000, log: quiet });
 
+  assert.equal(calls.length, 6);
   assert.equal(outcome.run, null);
-  assert.equal(outcome.unfinished, true);
+  assert.equal(outcome.neverStarted, true);
+  assert.equal(outcome.unfinished, false);
+});
+
+test('sendRound reports a run that ended before preparing, unless its pick had nothing to prepare', async () => {
+  const run = (conclusion) => ({ id: 5, html_url: 'https://github.com/runs/5', status: 'completed', conclusion });
+  const round = (conclusion, jobs) =>
+    sendRound({
+      api: fakeGitHub([
+        { call: DISPATCH, reply: JSON.stringify({ workflow_run_id: 5, html_url: 'https://github.com/runs/5' }) },
+        { call: 'GET /actions/runs/5', reply: run(conclusion) },
+        { call: 'GET /actions/runs/5/jobs?per_page=100', reply: { jobs } },
+      ]).api,
+      request: '1-1',
+      picked: [sent('acme/a')],
+      deadline: 60 * 60 * 1000,
+      ...clock(1),
+      log: quiet,
+    });
+
+  const cancelled = await round('cancelled', [{ name: 'pick', conclusion: 'cancelled' }, { name: 'prepare', conclusion: 'skipped' }]);
+  assert.equal(cancelled.runFailed, 'cancelled');
+
+  const pickFailed = await round('failure', [{ name: 'pick', conclusion: 'failure' }, { name: 'prepare', conclusion: 'skipped' }]);
+  assert.equal(pickFailed.runFailed, 'failure');
+
+  const nothingToPrepare = await round('success', [{ name: 'pick', conclusion: 'success' }, { name: 'prepare', conclusion: 'skipped' }]);
+  assert.equal(nothingToPrepare.runFailed, undefined);
+  assert.deepEqual(nothingToPrepare.notPrepared.map((item) => item.repository), ['acme/a']);
 });
 
 const pool = (...stars) => stars.map(([repository, count]) => result(repository, { stars: count }));
@@ -429,6 +504,8 @@ test('proposeCandidates sends more candidates until enough prepare, never sendin
   assert.deepEqual(rounds, [['acme/a', 'acme/b', 'acme/c'], ['acme/d', 'acme/e'], ['acme/f', 'acme/g']]);
   assert.equal(outcome.built, 3);
   assert.equal(outcome.stop, '3 candidates prepared');
+  assert.equal(outcome.failed, false);
+  assert.deepEqual(outcome.sent.map((item) => item.repository), ['acme/a', 'acme/b', 'acme/c', 'acme/d', 'acme/e', 'acme/f', 'acme/g']);
 });
 
 test('proposeCandidates stops when no new deployable repositories are left', async () => {
@@ -462,9 +539,31 @@ test('proposeCandidates stops after a round that was still preparing when time r
 
   assert.equal(outcome.outcomes.length, 1);
   assert.equal(outcome.stop, 'time ran out while round 1 was still preparing');
+  assert.equal(outcome.failed, false);
 });
 
-test('proposeReport lists each round with what prepared, what failed and its run', () => {
+test('proposeCandidates stops and fails on a round it could not send, whose run never started or ended early', async () => {
+  const results = pool(['acme/a', 3], ['acme/b', 2], ['acme/c', 1]);
+  const go = (send) => proposeCandidates({ target: 5, rounds: 4, pick: realPick(results), send, outOfTime: () => false });
+
+  const thrown = await go(async () => {
+    throw new Error('POST dispatches returned 500');
+  });
+  assert.equal(thrown.stop, 'round 1 could not be sent: POST dispatches returned 500');
+  assert.equal(thrown.failed, true);
+  assert.equal(thrown.outcomes[0].error, 'POST dispatches returned 500');
+  assert.deepEqual(thrown.outcomes[0].notPrepared.map((item) => item.repository), ['acme/a', 'acme/b', 'acme/c']);
+
+  const lost = await go(async (_round, picked) => ({ run: null, unfinished: false, neverStarted: true, built: [], failed: [], notPrepared: picked }));
+  assert.equal(lost.stop, "round 1's run never started");
+  assert.equal(lost.failed, true);
+
+  const ended = await go(async (_round, picked) => ({ run: 'run', unfinished: false, runFailed: 'cancelled', built: [], failed: [], notPrepared: picked }));
+  assert.equal(ended.stop, "round 1's run ended cancelled before preparing anything");
+  assert.equal(ended.failed, true);
+});
+
+test('proposeReport lists each round, the repositories left over and why the others were skipped', () => {
   const markdown = proposeReport({
     target: 5,
     result: {
@@ -474,8 +573,13 @@ test('proposeReport lists each round with what prepared, what failed and its run
         { round: 1, picked: [sent('acme/a'), sent('acme/b')], built: [sent('acme/a')], failed: [sent('acme/b')], notPrepared: [], run: 'https://runs/1', unfinished: false },
         { round: 2, picked: [sent('acme/c', 'apps/web')], built: [], failed: [], notPrepared: [sent('acme/c', 'apps/web')], run: null, unfinished: false },
         { round: 3, picked: [sent('acme/d')], built: [], failed: [], notPrepared: [sent('acme/d')], run: 'https://runs/3', unfinished: true },
+        { round: 4, picked: [sent('acme/e')], built: [], failed: [], notPrepared: [sent('acme/e')], run: 'https://runs/4', unfinished: false, runFailed: 'cancelled' },
+        { round: 5, picked: [sent('acme/f')], built: [], failed: [], notPrepared: [sent('acme/f')], run: null, unfinished: false, neverStarted: true },
+        { round: 6, picked: [sent('acme/g')], built: [], failed: [], notPrepared: [sent('acme/g')], run: null, unfinished: false, error: 'boom' },
       ],
     },
+    left: [sent('acme/h')],
+    skipped: [{ repository: 'acme/astrowind', reason: 'already a template' }, { repository: 'acme/pipe', reason: 'a | b' }],
   });
 
   assert.equal(
@@ -490,6 +594,16 @@ test('proposeReport lists each round with what prepared, what failed and its run
       '| 1 | `acme/a`, `acme/b` | `acme/a` | `acme/b` | [run](https://runs/1) |',
       '| 2 | `acme/c:apps/web` | — | `acme/c:apps/web` (not picked by the run) | — |',
       '| 3 | `acme/d` | still preparing | — | [run](https://runs/3) |',
+      '| 4 | `acme/e` | run cancelled | — | [run](https://runs/4) |',
+      '| 5 | `acme/f` | run never started | — | — |',
+      '| 6 | `acme/g` | not sent | — | — |',
+      '',
+      'Deployable but not sent this week: `acme/h`.',
+      '',
+      '| Deployable repository | Skipped because |',
+      '| --- | --- |',
+      '| `acme/astrowind` | already a template |',
+      '| `acme/pipe` | a \\| b |',
     ].join('\n'),
   );
 });
