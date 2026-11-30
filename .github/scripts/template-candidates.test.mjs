@@ -94,6 +94,31 @@ test('pickCandidates skips templates, existing PRs, failed deploys and anything 
   ]);
 });
 
+test('pickCandidates skips repositories this run already sent, matching their app directory', () => {
+  const { picked, skipped } = pickCandidates({
+    results: [result('acme/sent'), result('ACME/Monorepo', { appDir: 'apps/web' }), result('acme/monorepo', { appDir: 'apps/docs' }), result('acme/new')],
+    exclude: [
+      { repository: 'acme/sent', appDir: null },
+      { repository: 'acme/monorepo', appDir: 'apps/web/' },
+    ],
+    catalog: catalog(),
+    pulls: [],
+    limit: 5,
+  });
+
+  assert.deepEqual(
+    picked.map((item) => [item.repository, item.appDir]),
+    [
+      ['acme/monorepo', 'apps/docs'],
+      ['acme/new', null],
+    ],
+  );
+  assert.deepEqual(skipped, [
+    { repository: 'acme/sent', reason: 'sent earlier in this run' },
+    { repository: 'ACME/Monorepo:apps/web', reason: 'sent earlier in this run' },
+  ]);
+});
+
 test('pickCandidates prefers repositories that deployed, then stars, and keeps to the limit', () => {
   const { picked, skipped } = pickCandidates({
     results: [result('acme/small', { stars: 10 }), result('acme/big', { stars: 9000 }), result('acme/deployed', { stars: 5 })],

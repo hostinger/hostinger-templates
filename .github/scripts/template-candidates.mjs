@@ -66,7 +66,7 @@ function pullState(pull) {
   return pull.merged_at ? `#${pull.number} was merged` : `#${pull.number} was closed without merging`;
 }
 
-export function pickCandidates({ results, deploys = [], failures = [], catalog, pulls, takenIds = [], limit }) {
+export function pickCandidates({ results, deploys = [], failures = [], exclude = [], catalog, pulls, takenIds = [], limit }) {
   const sources = catalog.templates.filter((entry) => entry.source).map((entry) => entry.source);
   const taken = new Set([...takenIds, ...catalog.templates.map((entry) => entry.id), ...(catalog.retired ?? []).map((entry) => entry.id)]);
   const eligible = [];
@@ -85,6 +85,8 @@ export function pickCandidates({ results, deploys = [], failures = [], catalog, 
       skipped.push({ repository: label, reason: 'already a template' });
     } else if (pull) {
       skipped.push({ repository: label, reason: pullState(pull) });
+    } else if (exclude.some((item) => sameSource(result.repository, appDir)({ repository: item.repository, directory: item.appDir }))) {
+      skipped.push({ repository: label, reason: 'sent earlier in this run' });
     } else if (failure) {
       skipped.push({ repository: label, reason: `failed to prepare at ${result.commit.slice(0, 7)}; tried again after a new commit` });
     } else if (deploy && !deploy.ok) {
