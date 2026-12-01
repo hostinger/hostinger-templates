@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "thumbnail": {
+    "name": "thumbnail",
+    "ok": true,
+    "mismatchRatio": 0.0022229938271604937,
+    "diffPixels": 2881,
+    "failRatio": 0.25,
+    "expected": {
+      "width": 1440,
+      "height": 900
+    },
+    "actual": {
+      "width": 1440,
+      "height": 900
+    },
+    "compared": {
+      "width": 1440,
+      "height": 900
+    },
+    "heightDelta": 0
+  },
+  "homepage": {
+    "name": "homepage",
+    "ok": true,
+    "mismatchRatio": 0.010668315478793178,
+    "diffPixels": 140535,
+    "failRatio": 0.3,
+    "expected": {
+      "width": 1440,
+      "height": 9148
+    },
+    "actual": {
+      "width": 1440,
+      "height": 9148
+    },
+    "compared": {
+      "width": 1440,
+      "height": 9148
+    },
+    "heightDelta": 0
+  }
+}
