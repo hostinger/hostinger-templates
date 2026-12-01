@@ -34,7 +34,7 @@
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-redux": "^9.3.0",
-    "react-router-dom": "^7.18.4",
+    "react-router-dom": "^7.18.7",
     "redux": "5.0.1",
     "simplebar-react": "^3.3.2"
   },
