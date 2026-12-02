@@ -19,6 +19,11 @@ const DISCOVERY_QUERIES = [
   'topic:astro topic:template stars:>300 archived:false',
   'topic:sveltekit topic:template stars:>300 archived:false',
   'topic:express topic:boilerplate stars:>500 archived:false',
+  'topic:astro-theme stars:>200 archived:false',
+  'topic:vite topic:template stars:>200 archived:false',
+  'topic:nuxt-template stars:>100 archived:false',
+  'topic:react-template stars:>200 archived:false',
+  'topic:portfolio-template stars:>200 archived:false',
 ];
 
 const args = process.argv.slice(2);
