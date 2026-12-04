@@ -110,7 +110,10 @@
         "local services",
         "emergency callout",
         "react landing page"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "groom-room",
@@ -222,7 +225,10 @@
         "grooming appointment",
         "local service business",
         "astro static site"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "quote-slider",
@@ -335,7 +341,10 @@
         "service estimate page",
         "frequency pricing",
         "astro static site"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "flash-sheet",
@@ -451,7 +460,10 @@
         "tattoo enquiry",
         "creative studio website",
         "react static site"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "moving-day",
@@ -565,7 +577,10 @@
         "van size recommendation",
         "local movers",
         "vue service business template"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "todays-menu",
@@ -680,7 +695,10 @@
         "opening hours",
         "coffee shop site",
         "astro"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "bakery-preorder",
@@ -797,7 +815,10 @@
         "cottage food",
         "home baker",
         "astro"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "tap-list",
@@ -912,7 +933,10 @@
         "pub website",
         "craft beer",
         "astro template"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "supper-club",
@@ -1029,7 +1053,10 @@
         "one night event",
         "chef's table",
         "astro template"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "class-timetable",
@@ -1144,7 +1171,10 @@
         "booking link handoff",
         "small studio site",
         "astro template"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "quiet-practice",
@@ -1266,7 +1296,10 @@
         "nuxt",
         "vue",
         "static site"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "couch-to-5k",
@@ -1390,7 +1423,8 @@
       "deploy": {
         "buildCommand": "build",
         "outputDirectory": "build",
-        "entryFile": ""
+        "entryFile": "",
+        "packageManager": "bun"
       }
     },
     {
@@ -1509,7 +1543,10 @@
         "exercise prescription",
         "stretching plan",
         "react template"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "client-gallery",
@@ -1626,7 +1663,10 @@
         "export favourites csv",
         "photo album delivery",
         "vite template"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "podcast-home",
@@ -1748,7 +1788,8 @@
         "appType": "vite",
         "buildCommand": "build",
         "outputDirectory": "out",
-        "entryFile": ""
+        "entryFile": "",
+        "packageManager": "bun"
       }
     },
     {
@@ -1873,7 +1914,10 @@
         "svelte",
         "vite",
         "typescript"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "drop",
@@ -2112,7 +2156,10 @@
         "quiz results in url",
         "vanilla typescript",
         "parcel template"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "sunday-league",
@@ -2232,7 +2279,8 @@
       "deploy": {
         "buildCommand": "build",
         "outputDirectory": "dist/sunday-league/browser",
-        "entryFile": ""
+        "entryFile": "",
+        "packageManager": "bun"
       }
     },
     {
@@ -2353,7 +2401,8 @@
       "deploy": {
         "buildCommand": "build",
         "outputDirectory": "",
-        "entryFile": "dist/server.js"
+        "entryFile": "dist/server.js",
+        "packageManager": "bun"
       }
     },
     {
@@ -2470,7 +2519,10 @@
         "housewarming gifts",
         "private gift claiming",
         "vue event tool"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "seating-plan",
@@ -2584,7 +2636,10 @@
         "guest seat assignment",
         "printable floor plan",
         "svelte event tool"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "split-the-rent",
@@ -2699,7 +2754,10 @@
         "flatmate costs",
         "room size rent",
         "shared apartment calculator"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "overlap",
@@ -2814,7 +2872,10 @@
         "city time comparison",
         "international friends",
         "working hours overlap"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "launch",
@@ -2932,7 +2993,8 @@
         "appType": "vite",
         "buildCommand": "build",
         "outputDirectory": "out",
-        "entryFile": ""
+        "entryFile": "",
+        "packageManager": "bun"
       }
     },
     {
@@ -3053,7 +3115,8 @@
       "deploy": {
         "buildCommand": "build",
         "outputDirectory": "build",
-        "entryFile": ""
+        "entryFile": "",
+        "packageManager": "bun"
       }
     },
     {
@@ -3166,7 +3229,10 @@
         "saas feature matrix",
         "product versus page",
         "procurement shortlist"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "integrations",
@@ -3278,7 +3344,10 @@
         "software connectors",
         "workflow integrations",
         "astro content collection"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "terminal",
@@ -3392,7 +3461,10 @@
         "terminal product demo",
         "install command tabs",
         "react software marketing"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "status",
@@ -3504,7 +3576,10 @@
         "incident report",
         "is it down",
         "astro reliability page"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "changelog",
@@ -3621,7 +3696,10 @@
         "saas changelog",
         "astro content collections",
         "markdown release notes"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "roadmap",
@@ -3742,7 +3820,10 @@
         "localstorage votes",
         "vanilla typescript",
         "parcel template"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "trust-centre",
@@ -3869,7 +3950,8 @@
       "deploy": {
         "buildCommand": "build",
         "outputDirectory": "",
-        "entryFile": "dist/server.js"
+        "entryFile": "dist/server.js",
+        "packageManager": "bun"
       }
     },
     {
@@ -3987,7 +4069,10 @@
         "llm friendly docs",
         "copy as markdown",
         "technical writing"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "api-reference",
@@ -4105,7 +4190,10 @@
         "docs site",
         "handlebars",
         "server rendered"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "quickstart",
@@ -4226,7 +4314,8 @@
       "deploy": {
         "buildCommand": "build",
         "outputDirectory": "",
-        "entryFile": "dist/server.js"
+        "entryFile": "dist/server.js",
+        "packageManager": "bun"
       }
     },
     {
@@ -4347,7 +4436,10 @@
         "vue 3",
         "vite",
         "typescript"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "console",
@@ -4474,7 +4566,8 @@
         "appType": "vite",
         "buildCommand": "build",
         "outputDirectory": "out",
-        "entryFile": ""
+        "entryFile": "",
+        "packageManager": "bun"
       }
     },
     {
@@ -4595,7 +4688,10 @@
         "series posts",
         "vite",
         "static site"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "careers",
@@ -4837,7 +4933,8 @@
       "deploy": {
         "buildCommand": "build",
         "outputDirectory": "build",
-        "entryFile": ""
+        "entryFile": "",
+        "packageManager": "bun"
       }
     },
     {
@@ -4950,7 +5047,10 @@
         "illustrator website",
         "before and after gallery",
         "astro creative portfolio"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "consultancy",
@@ -5064,7 +5164,10 @@
         "strategy advisor services",
         "consultation booking",
         "nuxt professional website"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "practice",
@@ -5176,7 +5279,10 @@
         "patient appointment request",
         "service detail pages",
         "astro small business"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "the-big-day",
@@ -5295,7 +5401,8 @@
       "deploy": {
         "buildCommand": "build",
         "outputDirectory": "build",
-        "entryFile": ""
+        "entryFile": "",
+        "packageManager": "bun"
       }
     },
     {
@@ -5413,7 +5520,8 @@
         "appType": "vite",
         "buildCommand": "build",
         "outputDirectory": "out",
-        "entryFile": ""
+        "entryFile": "",
+        "packageManager": "bun"
       }
     },
     {
@@ -5525,7 +5633,10 @@
         "markdown publication",
         "long form reading",
         "astro blog"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "on-sale",
@@ -5643,7 +5754,8 @@
       "deploy": {
         "buildCommand": "build",
         "outputDirectory": "build",
-        "entryFile": ""
+        "entryFile": "",
+        "packageManager": "bun"
       }
     },
     {
@@ -5757,7 +5869,10 @@
         "room rate comparison",
         "hotel enquiry form",
         "nuxt hospitality"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "model",
@@ -5875,7 +5990,8 @@
         "appType": "vite",
         "buildCommand": "build",
         "outputDirectory": "out",
-        "entryFile": ""
+        "entryFile": "",
+        "packageManager": "bun"
       }
     },
     {
@@ -5998,7 +6114,8 @@
       "deploy": {
         "buildCommand": "build",
         "outputDirectory": "",
-        "entryFile": "dist/server.js"
+        "entryFile": "dist/server.js",
+        "packageManager": "bun"
       }
     },
     {
@@ -6114,7 +6231,10 @@
         "pet services template",
         "walk slot booking",
         "dog walk areas map"
-      ]
+      ],
+      "deploy": {
+        "packageManager": "bun"
+      }
     },
     {
       "id": "astrowind",
@@ -6195,7 +6315,8 @@
       },
       "deploy": {
         "outputDirectory": "dist",
-        "nodeVersion": 24
+        "nodeVersion": 24,
+        "packageManager": "bun"
       },
       "routes": [
         "/",
@@ -6325,7 +6446,8 @@
       },
       "deploy": {
         "appType": "vite",
-        "outputDirectory": "build"
+        "outputDirectory": "build",
+        "packageManager": "bun"
       },
       "routes": [
         "/"
@@ -6584,7 +6706,8 @@
       },
       "deploy": {
         "outputDirectory": "dist",
-        "nodeVersion": 24
+        "nodeVersion": 24,
+        "packageManager": "bun"
       },
       "routes": [
         "/"
