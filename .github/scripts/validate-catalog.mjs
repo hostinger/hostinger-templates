@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
+import { bunWithoutPackageLock, templatesWithBunLock } from './catalog-rules.mjs';
 import { DEPENDABOT_FILE, renderDependabotConfig, templateDirectories } from './dependabot-config.mjs';
 
 const root = process.argv[2] ?? '.';
@@ -15,6 +16,7 @@ const errors = [];
 
 check('templates.json', validateCatalog);
 checkLayout();
+checkPackageManager();
 checkDependabot();
 
 const landingDir = join(root, 'landing-pages');
@@ -95,6 +97,27 @@ function checkLayout() {
         errors.push({ file, message: `templates: "${entry.id}" media url ${image.url} does not point at ${image.path}` });
       }
     }
+  }
+}
+
+function checkPackageManager() {
+  let catalog;
+  try {
+    catalog = readJson(join(root, 'templates.json'));
+  } catch {
+    return;
+  }
+  for (const id of templatesWithBunLock(root)) {
+    errors.push({
+      file: `templates/${id}/bun.lock`,
+      message: 'must not be committed: Hostinger builds with Bun through deploy.packageManager and keeps package-lock.json, which Dependabot and the audit need',
+    });
+  }
+  for (const id of bunWithoutPackageLock(catalog, root)) {
+    errors.push({
+      file: 'templates.json',
+      message: `templates: "${id}" sets deploy.packageManager to bun but has no templates/${id}/package-lock.json; Bun can't read other lockfiles`,
+    });
   }
 }
 

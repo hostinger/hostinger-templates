@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import {
   auditPolicy,
+  bunBuildSteps,
+  buildsWithBun,
   catalogEntry,
   installArgs,
   packageManager,
@@ -44,6 +46,20 @@ test('our templates always use npm; vendored ones follow their lockfile', () => 
   assert.throws(() => packageManager(template('yarn', { 'yarn.lock': '' }), VENDORED), /no package-lock.json/);
   assert.equal(packageManager(template('npm', { 'package-lock.json': '{}', 'yarn.lock': '' }), VENDORED), 'npm');
   assert.throws(() => packageManager(template('none'), VENDORED), /no package-lock.json/);
+});
+
+test('a template builds with Bun only when its deploy block says so', () => {
+  assert.equal(buildsWithBun({ id: 'app', deploy: { packageManager: 'bun' } }), true);
+  assert.equal(buildsWithBun({ id: 'app', deploy: { packageManager: 'npm' } }), false);
+  assert.equal(buildsWithBun({ id: 'app', deploy: {} }), false);
+  assert.equal(buildsWithBun(null), false);
+});
+
+test('the Bun check installs and builds the way the servers do', () => {
+  assert.deepEqual(bunBuildSteps(), [
+    ['bun', ['install', '--save-text-lockfile']],
+    ['bun', ['run', 'build']],
+  ]);
 });
 
 test('pnpm runs through corepack with a frozen lockfile', () => {

@@ -32,8 +32,9 @@ Each entry can contain these fields:
 - `compatibility`: runtimes and supported versions
 - `media`: thumbnail and preview metadata
 - `searchTerms`
-- `deploy` (when the build output differs from the hosting defaults) and
-  `routes` (paths the smoke check requests, default `/`)
+- `deploy` (when the build output differs from the hosting defaults, or to name
+  the package manager Hostinger builds with) and `routes` (paths the smoke
+  check requests, default `/`)
 - `source`, only on vendored templates: where the code was copied from (see
   [Upstream templates](#upstream-templates))
 
@@ -51,6 +52,11 @@ Follow `skills/create-repository/SKILL.md`. It defines the creation workflow;
 follow. `.github/dependabot.yml` lists every template folder, so regenerate it
 with `node .github/scripts/dependabot-config.mjs --write` and commit it with
 the new template.
+
+Templates keep `package-lock.json`, which Dependabot security updates and the
+audit need, and build with Bun on Hostinger when `deploy.packageManager` in
+`templates.json` is `bun`. The Template gate rebuilds those templates with Bun
+too. See `deploy.packageManager` in `skills/create-repository/TEMPLATE_SCHEMA.md`.
 
 ## Pull request checks
 
