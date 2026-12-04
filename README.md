@@ -53,6 +53,11 @@ follow. `.github/dependabot.yml` lists every template folder, so regenerate it
 with `node .github/scripts/dependabot-config.mjs --write` and commit it with
 the new template.
 
+Dependabot opens grouped security PRs, plus one minor/patch version-update PR
+per outdated package across the templates that use it (at most 5 open, 3-day
+cooldown, majors ignored). Dex Auto-merge merges those when every Template gate
+passes.
+
 Templates keep `package-lock.json`, which Dependabot security updates and the
 audit need, and build with Bun on Hostinger when `deploy.packageManager` in
 `templates.json` is `bun`. The Template gate rebuilds those templates with Bun
