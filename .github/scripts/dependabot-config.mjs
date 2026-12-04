@@ -5,9 +5,10 @@ import { fileURLToPath } from 'node:url';
 // .github/dependabot.yml is generated from the template folders, because
 // Dependabot needs each one listed by name: a "/templates/*" glob would also
 // pick up folders without a package.json. Every template, vendored ones
-// included, gets grouped security updates. A vendored template's package.json
-// and lockfile may then differ from upstream in dependency versions until the
-// next upstream sync (see upstream-copy.mjs).
+// included, gets grouped security updates and grouped minor/patch version
+// updates. A vendored template's package.json and lockfile may then differ
+// from upstream in dependency versions until the next upstream sync (see
+// upstream-copy.mjs).
 //
 //   dependabot-config.mjs           exit 1 if dependabot.yml is out of date
 //   dependabot-config.mjs --write   regenerate it
@@ -25,12 +26,32 @@ export function renderDependabotConfig(ids) {
     ...ids.map((id) => `      - "/templates/${id}"`),
     '    schedule:',
     '      interval: daily',
-    '    # Version updates off. Security updates stay on and are grouped so',
-    '    # one vulnerable package opens one PR across every matching template.',
-    '    open-pull-requests-limit: 0',
+    '    # Templates deploy from their committed lockfile, so a stale pin reaches',
+    '    # every new deployment. Version updates keep direct dependencies fresh;',
+    '    # the cap is for version updates only (security updates have their own).',
+    '    open-pull-requests-limit: 5',
+    '    # Waits out the first days after a release, when bad versions are pulled.',
+    '    # Applies to version updates only; security updates open immediately.',
+    '    cooldown:',
+    '      default-days: 3',
+    '    # Majors stay with people (Dex Auto-merge holds them as well).',
+    '    ignore:',
+    '      - dependency-name: "*"',
+    '        update-types:',
+    '          - version-update:semver-major',
     '    groups:',
+    '      # One PR per vulnerable package across every matching template.',
     '      security:',
     '        applies-to: security-updates',
+    '        group-by: dependency-name',
+    '        patterns:',
+    '          - "*"',
+    '        update-types:',
+    '          - minor',
+    '          - patch',
+    '      # One PR per outdated package across every template that uses it.',
+    '      version-updates:',
+    '        applies-to: version-updates',
     '        group-by: dependency-name',
     '        patterns:',
     '          - "*"',
