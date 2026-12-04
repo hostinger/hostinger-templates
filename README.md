@@ -52,6 +52,11 @@ follow. `.github/dependabot.yml` lists every template folder, so regenerate it
 with `node .github/scripts/dependabot-config.mjs --write` and commit it with
 the new template.
 
+New templates install with Bun and commit `bun.lock`; templates that already
+ship `package-lock.json` stay on npm, and vendored ones keep upstream's
+lockfile (npm or pnpm). The gate and Hostinger both pick the package manager
+from the lockfile, so a template never ships two.
+
 ## Pull request checks
 
 `Template gate` (`.github/workflows/template-gate.yml`) runs on every PR. Its

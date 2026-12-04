@@ -37,13 +37,26 @@ test('the catalog entry is found by the folder name', () => {
   assert.equal(catalogEntry(join(root, 'other'), catalog), null);
 });
 
-test('our templates always use npm; vendored ones follow their lockfile', () => {
+test('our templates use npm unless they ship a bun.lock; vendored ones follow their lockfile', () => {
   const pnpm = template('pnpm', { 'pnpm-lock.yaml': '' });
   assert.equal(packageManager(pnpm, OURS), 'npm');
   assert.equal(packageManager(pnpm, VENDORED), 'pnpm');
   assert.throws(() => packageManager(template('yarn', { 'yarn.lock': '' }), VENDORED), /no package-lock.json/);
   assert.equal(packageManager(template('npm', { 'package-lock.json': '{}', 'yarn.lock': '' }), VENDORED), 'npm');
   assert.throws(() => packageManager(template('none'), VENDORED), /no package-lock.json/);
+});
+
+test('a bun.lock makes our template a bun template, and a second lockfile is refused', () => {
+  const bun = template('bun', { 'bun.lock': '' });
+  assert.equal(packageManager(bun, OURS), 'bun');
+  assert.throws(() => packageManager(template('both', { 'bun.lock': '', 'package-lock.json': '{}' }), OURS), /both package-lock.json and bun.lock/);
+  // Vendored templates are still limited to npm and pnpm.
+  assert.throws(() => packageManager(bun, VENDORED), /no package-lock.json/);
+});
+
+test('bun runs directly with a frozen lockfile', () => {
+  assert.deepEqual(packageManagerCommand('bun', installArgs('bun')), ['bun', ['install', '--frozen-lockfile']]);
+  assert.deepEqual(packageManagerCommand('bun', ['run', 'build']), ['bun', ['run', 'build']]);
 });
 
 test('pnpm runs through corepack with a frozen lockfile', () => {
@@ -59,9 +72,10 @@ test('static output is the configured directory or a fallback with index.html', 
   assert.equal(staticOutputDir(template('server'), {}), null);
 });
 
-test('preview flags go after "--" for npm only', () => {
+test('preview flags go after "--" for npm only; bun and pnpm pass them on as they are', () => {
   assert.deepEqual(previewArgs('astro preview', 4173), ['--', '--host', '127.0.0.1', '--port', '4173']);
   assert.deepEqual(previewArgs('astro preview', 4173, 'pnpm'), ['--host', '127.0.0.1', '--port', '4173']);
+  assert.deepEqual(previewArgs('astro preview', 4173, 'bun'), ['--host', '127.0.0.1', '--port', '4173']);
   assert.deepEqual(previewArgs('next start', 4173), []);
 });
 

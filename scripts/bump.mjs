@@ -8,7 +8,8 @@
  *   node scripts/bump.mjs nuxt 4.5.1 --major
  *
  * Templates stay standalone (own package.json + lockfile). Different majors
- * are skipped unless --major. Then run `npm install` in each changed dir.
+ * are skipped unless --major. Then run `bun install` (`npm install` without a
+ * bun.lock) in each changed dir.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -136,9 +137,11 @@ for (const id of changed) {
     continue
   }
 
-  console.log(`npm install in templates/${id}`)
-  execFileSync('npm', ['install'], {
-    cwd: join(templatesDir, id),
+  const dir = join(templatesDir, id)
+  const manager = existsSync(join(dir, 'bun.lock')) ? 'bun' : 'npm'
+  console.log(`${manager} install in templates/${id}`)
+  execFileSync(manager, ['install'], {
+    cwd: dir,
     stdio: 'inherit',
   })
 }

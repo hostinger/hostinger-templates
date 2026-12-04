@@ -78,7 +78,8 @@ Required baseline:
 
 - React, TypeScript, and Vite when the user does not specify alternatives
 - the explicitly requested language and framework when provided
-- npm with committed `package-lock.json`
+- Bun with committed `bun.lock` (a template you rebuild that already ships
+  `package-lock.json` stays on npm)
 - framework and shared tooling versions from `versions/catalog.json`
 - caret ranges and a matching Node.js `engines` requirement
 - an explicit reuse license
@@ -202,10 +203,10 @@ The `Personalizing` section is mandatory and must identify exact files for:
 Run these from `templates/<template-id>/` after the last code change:
 
 ```bash
-npm install
-npm run lint
-npm run build
-npm audit --audit-level=high
+bun install
+bun run lint
+bun run build
+bun audit --audit-level=high
 ```
 
 Then review the template source for issues and vulnerabilities. Do not rely
@@ -320,7 +321,7 @@ Finish only after:
 - install passes
 - lint passes
 - build passes
-- `npm audit --audit-level=high` passes
+- `bun audit --audit-level=high` passes (`npm audit` for an npm template)
 - source review found no issues or vulnerabilities
 - desktop and mobile checks pass
 - screenshots exist and were inspected

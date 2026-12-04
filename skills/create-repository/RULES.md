@@ -26,7 +26,11 @@ Unattended runs read these inputs from the Jira issue instead of asking; see
 - Treat an explicitly requested language, framework, or build tool as
   authoritative.
 - Do not use Gatsby. Prefer Vite, Astro, Next.js, Nuxt, or SvelteKit.
-- Use npm and commit `package-lock.json`.
+- Use Bun and commit `bun.lock`, the text lockfile that Bun 1.3.14 (the version
+  Hostinger runs) writes. Never commit `package-lock.json` beside it: the gate
+  refuses both. A template you rebuild that already ships `package-lock.json`
+  stays on npm: read every `bun` command in these rules as its npm equivalent
+  for it.
 - Pin framework and shared tooling versions from `versions/catalog.json`.
   Do not invent a lower pin. Use caret ranges (`^x.y.z`), not exact
   framework versions.
@@ -34,8 +38,8 @@ Unattended runs read these inputs from the Jira issue instead of asking; see
   `engines` field from the catalog when it has one (Nuxt 4), otherwise
   the catalog `node.engines` default.
 - Include an explicit license for template reuse.
-- `npm install`, `npm run lint`, and `npm run build` must succeed.
-- `npm audit --audit-level=high` must pass. Use `overrides` only for a
+- `bun install`, `bun run lint`, and `bun run build` must succeed.
+- `bun audit --audit-level=high` must pass. Use `overrides` only for a
   parent pin you document in the project README.
 - When audit or Dependabot flags a transitive pin (for example Nest →
   multer), bump the parent package. Do not leave the CVE open.
@@ -46,7 +50,7 @@ Unattended runs read these inputs from the Jira issue instead of asking; see
 Do not mark a template complete, register it in `templates.json`, or offer to
 commit until the template's own code is free of issues and vulnerabilities.
 
-- Re-run install, lint, build, and `npm audit --audit-level=high` after the
+- Re-run install, lint, build, and `bun audit --audit-level=high` after the
   last code change. A passing run from earlier in the session is not enough.
 - Review the template source, not only dependency audit output. Look for
   secrets, credentials, committed `.env` files, `eval` / `new Function`,
@@ -147,7 +151,7 @@ commit until the template's own code is free of issues and vulnerabilities.
 - Keep facts accurate. Use `null` for unknown optional scalar values and empty
   arrays for unknown list values.
 - Keep `templates.json` strict JSON: no comments or trailing commas.
-- Add an entry only after install, lint, build, `npm audit --audit-level=high`,
+- Add an entry only after install, lint, build, `bun audit --audit-level=high`,
   source security review, browser checks, and image inspection pass.
 - For multi-page templates, directly load every built preview route. Add static
   host fallback handling or prerender routes when client routing needs it.

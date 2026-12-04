@@ -28,6 +28,7 @@ const BLOCKING = new Set(['high', 'critical']);
 const AUDIT_FILES = {
   npm: ['package-lock.json'],
   pnpm: ['pnpm-lock.yaml', 'pnpm-workspace.yaml'],
+  bun: ['bun.lock'],
 };
 const templateDir = resolve(process.argv[2] ?? process.cwd());
 const baseSha = process.argv[3];
@@ -50,7 +51,7 @@ const entry = catalogEntry(templateDir);
 const pm = packageManager(templateDir, entry);
 const policy = auditPolicy(templateDir, entry);
 if (!AUDIT_FILES[pm]) {
-  console.error(`No audit for ${pm} projects; use npm or pnpm.`);
+  console.error(`No audit for ${pm} projects; use npm, pnpm or bun.`);
   process.exit(1);
 }
 
@@ -159,12 +160,14 @@ function audit(cwd) {
     throw new Error(`${pm} audit produced no JSON in ${cwd}:\n${output.stderr}`);
   }
 
-  if (report.error) {
+  // bun's report is keyed by package name, so a package called "error" is not an error.
+  if (pm !== 'bun' && report.error) {
     throw new Error(`${pm} audit failed in ${cwd}: ${report.error.summary ?? report.error.code}`);
   }
 
   const findings = new Map();
-  for (const finding of pm === 'npm' ? npmFindings(report) : pnpmFindings(report)) {
+  const toFindings = { npm: npmFindings, pnpm: pnpmFindings, bun: bunFindings }[pm];
+  for (const finding of toFindings(report)) {
     if (BLOCKING.has(finding.severity) && !findings.has(finding.key)) {
       findings.set(finding.key, finding);
     }
@@ -189,6 +192,20 @@ function pnpmFindings(report) {
       title: advisory.title,
       url: advisory.url,
     }),
+  );
+}
+
+// bun reports advisories per package name, each with its GHSA url.
+function bunFindings(report) {
+  return Object.entries(report).flatMap(([name, advisories]) =>
+    advisories.map((advisory) =>
+      finding(advisory.url?.match(/GHSA-[\w-]+/)?.[0] ?? `npm-${advisory.id}`, name, {
+        severity: advisory.severity,
+        range: advisory.vulnerable_versions,
+        title: advisory.title,
+        url: advisory.url,
+      }),
+    ),
   );
 }
 

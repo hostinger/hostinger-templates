@@ -57,9 +57,12 @@ or other templates.
 
 Follow SKILL.md steps 2–12, with these portable replacements:
 
-- Hostinger installs with npm 10 on Node.js 22, and lockfiles written by newer
-  npm majors can fail its `npm ci`. Generate the lock with
-  `npx -y npm@10 install`.
+- Hostinger installs with Bun 1.3.14 on Node.js 22, and the gate runs
+  `bun install --frozen-lockfile`, so write `bun.lock` with that version:
+  `npx -y bun@1.3.14 install`. Keep `package-lock.json` only when you rebuild
+  a template that already ships it, and then generate it with
+  `npx -y npm@10 install` (lockfiles from newer npm majors can fail
+  Hostinger's `npm ci`).
 - Check the thumbnail size without `sips`:
   `node -e "const b=require('fs').readFileSync(process.argv[1]);console.log(b.readUInt32BE(16),b.readUInt32BE(20))" preview/<id>-thumbnail.png`
   must print `1440 900`. Run it on the homepage image to record its height.

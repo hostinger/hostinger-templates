@@ -4,8 +4,9 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // The commands the Template gate runs for one template. Our own templates
-// follow a fixed contract: package-lock.json, and lint, build and preview
-// scripts. Vendored templates (templates.json entries with a source) are
+// follow a fixed contract: a lockfile (package-lock.json for npm, bun.lock for
+// Bun, which new templates use), and lint, build and preview scripts.
+// Vendored templates (templates.json entries with a source) are
 // upstream code we don't edit, so they get these exceptions and no others:
 //   install  by whichever lockfile upstream ships (npm, or pnpm through
 //            corepack, which honours packageManager); check-vendored.mjs
@@ -39,11 +40,17 @@ export function readPackage(templateDir) {
   return JSON.parse(readFileSync(join(templateDir, 'package.json'), 'utf8'));
 }
 
-// Our templates always install with npm ci, so a missing package-lock.json
-// fails there as before.
+// Our templates install with bun when they ship a bun.lock and with npm ci
+// otherwise, so a missing package-lock.json fails there as before. Shipping
+// both lockfiles is refused: Hostinger picks the package manager from the
+// lockfile, so the build there could differ from the one this gate ran.
 export function packageManager(templateDir, entry) {
   if (!isVendored(entry)) {
-    return 'npm';
+    const hasBunLock = existsSync(join(templateDir, 'bun.lock'));
+    if (hasBunLock && existsSync(join(templateDir, 'package-lock.json'))) {
+      throw new Error(`${basename(templateDir)} has both package-lock.json and bun.lock; keep one`);
+    }
+    return hasBunLock ? 'bun' : 'npm';
   }
   const found = LOCKFILES.find(([file]) => existsSync(join(templateDir, file)));
   if (!found) {
@@ -54,7 +61,10 @@ export function packageManager(templateDir, entry) {
 
 // [command, args] that runs the package manager.
 export function packageManagerCommand(pm, args) {
-  return pm === 'npm' ? ['npm', args] : ['corepack', [pm, ...args]];
+  if (pm === 'npm' || pm === 'bun') {
+    return [pm, args];
+  }
+  return ['corepack', [pm, ...args]];
 }
 
 export function installArgs(pm) {
@@ -77,7 +87,8 @@ export function staticOutputDir(templateDir, deploy = {}) {
 
 // Flags that make a preview server listen where the health check looks.
 // npm needs "--" before them; pnpm passes everything after the script name on,
-// "--" included, which some CLIs would read as the end of their options.
+// "--" included, which some CLIs would read as the end of their options. bun
+// drops the "--" itself, so it needs none.
 export function previewArgs(script, port, pm = 'npm') {
   let args = [];
   if (/\bserve\b/.test(script)) {
@@ -90,7 +101,7 @@ export function previewArgs(script, port, pm = 'npm') {
   if (!args.length) {
     return [];
   }
-  return pm === 'pnpm' ? args : ['--', ...args];
+  return pm === 'npm' ? ['--', ...args] : args;
 }
 
 function dependsOn(pkg, name) {

@@ -26,12 +26,12 @@ two or three short paragraphs.
 ### Prerequisites
 
 - Node.js {{NODE_VERSION}}
-- npm
+- Bun
 
 ### Installation
 
 ```bash
-npm install
+bun install
 ```
 
 ### Development
@@ -44,10 +44,10 @@ Open the local URL printed by the development server.
 
 ## Available scripts
 
-- `npm run dev` — start the local development server
-- `npm run build` — type-check and create a production build
-- `npm run lint` — run ESLint
-- `npm run preview` — preview the production build locally
+- `bun run dev` — start the local development server
+- `bun run build` — type-check and create a production build
+- `bun run lint` — run ESLint
+- `bun run preview` — preview the production build locally
 
 ## Project structure
 
@@ -87,8 +87,8 @@ state: “This project does not require environment variables.”
 ## Production build
 
 ```bash
-npm run build
-npm run preview
+bun run build
+bun run preview
 ```
 
 Production files are written to `{{BUILD_OUTPUT_DIRECTORY}}`.
