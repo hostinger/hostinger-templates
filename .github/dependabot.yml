@@ -15,6 +15,7 @@ updates:
       - "/templates/compare"
       - "/templates/console"
       - "/templates/consultancy"
+      - "/templates/convex-saas"
       - "/templates/coreui-admin"
       - "/templates/couch-to-5k"
       - "/templates/design-system"
