@@ -71,6 +71,11 @@ const NEXT_BUILD = /\bnext\s+build\b/;
 const NEXT_WEBPACK_BUILD = /\bnext\s+build\b[^&|;]*--webpack\b/;
 const NEXT_TURBOPACK_OPT_IN = /\bnext\s+build\b[^&|;]*--turbo(pack)?\b/;
 const ANY_VERSION = /^(|\*|x|X|latest|canary|rc)$/;
+// Hostinger installs a pnpm project with the exact version its packageManager
+// field pins, otherwise with Corepack's default pnpm (10 or newer), which
+// can't install from a lockfile older than version 9.
+const DEFAULT_PNPM_MIN_LOCKFILE_MAJOR = 9;
+const EXACT_PNPM_PIN = /^pnpm@\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
 
 // Content sources that the build reads, so it fails without the owner's
 // account credentials or page ids.
@@ -204,6 +209,13 @@ export function evaluateRepository(facts, { now = new Date() } = {}) {
   const managers = facts.lockfiles.filter((lock) => ['npm', 'yarn', 'pnpm'].includes(lock));
   if (managers.length) pass('packages', `Lockfile: ${managers.join(', ')}.`);
   else warn('packages', 'No lockfile; installs will drift.');
+  const pnpmLockfileMajor = Number.parseInt(facts.pnpmLockfileVersion ?? '', 10);
+  if (pnpmLockfileMajor < DEFAULT_PNPM_MIN_LOCKFILE_MAJOR && !EXACT_PNPM_PIN.test(packageJson.packageManager ?? '')) {
+    fail(
+      'packages',
+      `pnpm-lock.yaml is lockfileVersion ${facts.pnpmLockfileVersion} and package.json pins no pnpm version; the pnpm Hostinger installs with by default can't use that lockfile.`,
+    );
+  }
 
   const service = UNSUPPORTED_SERVICES.find(({ deps: names }) => has(names, runtimeDeps));
   if (service) fail('services', `Needs ${service.reason}; Hostinger Node.js hosting only offers MySQL.`);

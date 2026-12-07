@@ -28,7 +28,10 @@ clones or runs code. `.github/scripts/repo-evaluation/rules.mjs` decides:
 - **Doesn't fit the platform** (rejected): no `package.json`, Bun or Deno
   only, `engines.node` outside 18–24, PostgreSQL, MongoDB, Redis or brokers
   (dependencies, Prisma provider or docker-compose services), headless
-  browsers and native system access, monorepos without an app directory.
+  browsers and native system access, monorepos without an app directory, a
+  `pnpm-lock.yaml` older than lockfile version 9 without an exact `pnpm@x.y.z`
+  `packageManager` pin (Hostinger then installs with Corepack's default pnpm,
+  which can't use it).
 - **Won't build from the source archive** (rejected): git submodules (the
   archive leaves them out), an install or build script that runs Playwright,
   Puppeteer, Cypress, Karma or `ng test`, a Next.js build that uses
