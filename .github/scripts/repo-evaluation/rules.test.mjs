@@ -64,6 +64,7 @@ describe('evaluateRepository', () => {
     ['a monorepo without an app directory', { hasPnpmWorkspace: true, packageJson: { scripts: { build: 'turbo build' } }, appCandidates: ['apps/web'] }, /Monorepo.*apps\/web/],
     ['a pnpm 8 lockfile with no pnpm pin', { lockfiles: ['pnpm'], pnpmLockfileVersion: '6.0', packageJson: { engines: { pnpm: '>=8' }, scripts: { build: 'astro build' }, dependencies: { astro: '4.7.0' } } }, /lockfileVersion 6\.0 and package\.json pins no pnpm version/],
     ['a pnpm 8 lockfile pinned by range only', { lockfiles: ['pnpm'], pnpmLockfileVersion: '6.0', packageJson: { packageManager: 'pnpm', scripts: { build: 'astro build' }, dependencies: { astro: '4.7.0' } } }, /lockfileVersion 6\.0/],
+    ['a pnpm 8 lockfile pinned to an invalid version', { lockfiles: ['pnpm'], pnpmLockfileVersion: '6.0', packageJson: { packageManager: 'pnpm@8.15.9abc', scripts: { build: 'astro build' }, dependencies: { astro: '4.7.0' } } }, /lockfileVersion 6\.0/],
   ]) {
     it(`rejects ${name}`, () => {
       const result = evaluateRepository(facts(overrides), { now: NOW });

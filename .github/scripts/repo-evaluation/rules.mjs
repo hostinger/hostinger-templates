@@ -75,7 +75,7 @@ const ANY_VERSION = /^(|\*|x|X|latest|canary|rc)$/;
 // field pins, otherwise with Corepack's default pnpm (10 or newer), which
 // can't install from a lockfile older than version 9.
 const DEFAULT_PNPM_MIN_LOCKFILE_MAJOR = 9;
-const EXACT_PNPM_PIN = /^pnpm@\d+\.\d+\.\d+/;
+const EXACT_PNPM_PIN = /^pnpm@\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
 
 // Content sources that the build reads, so it fails without the owner's
 // account credentials or page ids.
