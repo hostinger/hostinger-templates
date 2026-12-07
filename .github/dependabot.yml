@@ -72,6 +72,3 @@ updates:
         group-by: dependency-name
         patterns:
           - "*"
-        update-types:
-          - minor
-          - patch
