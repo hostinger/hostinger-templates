@@ -62,6 +62,8 @@ describe('evaluateRepository', () => {
     ['a Next.js wildcard range', { packageJson: { scripts: { build: 'next build' }, dependencies: { next: '*', react: '^19.0.0' } } }, /Turbopack/],
     ['a Next.js 15 build that opts in to Turbopack', { packageJson: { scripts: { build: 'next build --turbopack' }, dependencies: { next: '^15.5.0', react: '^19.0.0' } } }, /Turbopack/],
     ['a monorepo without an app directory', { hasPnpmWorkspace: true, packageJson: { scripts: { build: 'turbo build' } }, appCandidates: ['apps/web'] }, /Monorepo.*apps\/web/],
+    ['a pnpm 8 lockfile with no pnpm pin', { lockfiles: ['pnpm'], pnpmLockfileVersion: '6.0', packageJson: { engines: { pnpm: '>=8' }, scripts: { build: 'astro build' }, dependencies: { astro: '4.7.0' } } }, /lockfileVersion 6\.0 and package\.json pins no pnpm version/],
+    ['a pnpm 8 lockfile pinned by range only', { lockfiles: ['pnpm'], pnpmLockfileVersion: '6.0', packageJson: { packageManager: 'pnpm', scripts: { build: 'astro build' }, dependencies: { astro: '4.7.0' } } }, /lockfileVersion 6\.0/],
   ]) {
     it(`rejects ${name}`, () => {
       const result = evaluateRepository(facts(overrides), { now: NOW });
@@ -75,6 +77,16 @@ describe('evaluateRepository', () => {
     assert.equal(result.verdict, 'needs-review');
     assert.match(messages(result), /copyleft.*OPENAI_API_KEY/s);
   });
+
+  for (const [name, overrides] of [
+    ['a pnpm 9 lockfile without a pin', { pnpmLockfileVersion: '9.0', packageJson: { scripts: { build: 'vite build' }, devDependencies: { vite: '^7.0.0' } } }],
+    ['an old pnpm lockfile with an exact pnpm pin', { pnpmLockfileVersion: '6.0', packageJson: { packageManager: 'pnpm@8.15.9+sha512.abc', scripts: { build: 'vite build' }, devDependencies: { vite: '^7.0.0' } } }],
+  ]) {
+    it(`accepts ${name}`, () => {
+      const result = evaluateRepository(facts({ lockfiles: ['pnpm'], tree: ['package.json', 'pnpm-lock.yaml'], ...overrides }), { now: NOW });
+      assert.equal(result.verdict, 'deployable');
+    });
+  }
 
   it('accepts a web app that also ships agent skill files', () => {
     const result = evaluateRepository(facts({ tree: ['package.json', 'package-lock.json', '.claude/skills/a/SKILL.md', '.claude/skills/b/SKILL.md'] }), { now: NOW });
