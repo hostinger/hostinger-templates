@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { after, test } from 'node:test';
 import {
   auditPolicy,
   bunBuildSteps,
   buildsWithBun,
   catalogEntry,
+  commandEnv,
+  corepackShimsDir,
   installArgs,
   packageManager,
   packageManagerCommand,
@@ -65,6 +67,20 @@ test('the Bun check installs and builds the way the servers do', () => {
 test('pnpm runs through corepack with a frozen lockfile', () => {
   assert.deepEqual(packageManagerCommand('npm', installArgs('npm')), ['npm', ['ci']]);
   assert.deepEqual(packageManagerCommand('pnpm', installArgs('pnpm')), ['corepack', ['pnpm', 'install', '--frozen-lockfile']]);
+});
+
+test('package scripts reach pnpm through Corepack the way Hostinger runs them', () => {
+  const nodePath = join('/opt', 'node', 'bin', 'node');
+  const env = commandEnv({ PORT: '4173' }, { env: { PATH: '/usr/bin', HOME: '/home/runner' }, nodePath });
+  assert.deepEqual(env.PATH.split(delimiter), [join('/opt', 'node', 'bin'), join('/opt', 'node', 'lib', 'node_modules', 'corepack', 'shims'), '/usr/bin']);
+  assert.equal(env.COREPACK_DEFAULT_TO_LATEST, '0');
+  assert.equal(env.COREPACK_ENABLE_DOWNLOAD_PROMPT, '0');
+  assert.equal(env.HOME, '/home/runner');
+  assert.equal(env.PORT, '4173');
+});
+
+test('the shims directory is the one the running node ships', { skip: !existsSync(corepackShimsDir()) && 'this node has no Corepack' }, () => {
+  assert.ok(existsSync(join(corepackShimsDir(), 'pnpm')));
 });
 
 test('static output is the configured directory or a fallback with index.html', () => {

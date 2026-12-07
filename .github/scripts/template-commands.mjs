@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // The commands the Template gate runs for one template. Our own templates
@@ -157,9 +157,23 @@ export function auditPolicy(templateDir, entry) {
   return staticOutputDir(templateDir, entry.deploy) ? 'static-warn' : 'server-strict';
 }
 
-// Corepack must not stop at an interactive download prompt in CI.
-export function commandEnv(extra = {}) {
-  return { ...process.env, COREPACK_ENABLE_DOWNLOAD_PROMPT: '0', ...extra };
+export function corepackShimsDir(nodePath = process.execPath) {
+  return join(dirname(nodePath), '..', 'lib', 'node_modules', 'corepack', 'shims');
+}
+
+// Hostinger's servers run pnpm the same way (hosting-api NodeJs.php): the
+// running node's bin and then Corepack's shims lead PATH, so a package script
+// that calls pnpm itself reaches the shim and the project's pinned version;
+// a project that pins none gets Corepack's bundled default, never the
+// registry's latest. Corepack must not stop at a download prompt in CI.
+export function commandEnv(extra = {}, { env = process.env, nodePath = process.execPath } = {}) {
+  return {
+    ...env,
+    PATH: [dirname(nodePath), corepackShimsDir(nodePath), env.PATH].filter(Boolean).join(delimiter),
+    COREPACK_ENABLE_DOWNLOAD_PROMPT: '0',
+    COREPACK_DEFAULT_TO_LATEST: '0',
+    ...extra,
+  };
 }
 
 function run(command, args, cwd) {
