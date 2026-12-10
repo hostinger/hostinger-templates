@@ -190,17 +190,25 @@ async function repositoryOf(packageName) {
   return githubRepoFromRepository((await response.json()).repository);
 }
 
+export function nextPageUrl(linkHeader) {
+  return linkHeader?.match(/<([^>]+)>;\s*rel="next"/)?.[1] ?? null;
+}
+
 async function publishedAdvisories(repo) {
-  const response = await fetch(`${GITHUB_API}/repos/${repo}/security-advisories?state=published&per_page=100`, {
-    headers: githubHeaders(),
-  });
-  if (response.status === 404) {
-    return [];
+  const advisories = [];
+  let url = `${GITHUB_API}/repos/${repo}/security-advisories?state=published&per_page=100`;
+  while (url) {
+    const response = await fetch(url, { headers: githubHeaders() });
+    if (response.status === 404) {
+      return advisories;
+    }
+    if (!response.ok) {
+      throw new Error(`${repo}: GitHub returned ${response.status} for its security advisories`);
+    }
+    advisories.push(...(await response.json()));
+    url = nextPageUrl(response.headers.get('link'));
   }
-  if (!response.ok) {
-    throw new Error(`${repo}: GitHub returned ${response.status} for its security advisories`);
-  }
-  return response.json();
+  return advisories;
 }
 
 async function isInAdvisoryDatabase(ghsaId) {

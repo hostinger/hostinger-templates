@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import {
   findAffected,
   githubRepoFromRepository,
+  nextPageUrl,
   npmLockVersions,
   pnpmLockVersions,
   readTemplates,
@@ -151,4 +152,11 @@ test('templates are the folders with a package.json, with their direct dependenc
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('advisory pages are followed through the Link header', () => {
+  const next = 'https://api.github.com/repositories/1/security-advisories?state=published&per_page=100&after=abc';
+  assert.equal(nextPageUrl(`<${next}>; rel="next", <https://api.github.com/x>; rel="prev"`), next);
+  assert.equal(nextPageUrl('<https://api.github.com/x>; rel="prev"'), null);
+  assert.equal(nextPageUrl(null), null);
 });
