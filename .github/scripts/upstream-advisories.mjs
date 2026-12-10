@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const GITHUB_API = 'https://api.github.com';
 const NPM_REGISTRY = 'https://registry.npmjs.org';
+const OSV_API = 'https://api.osv.dev/v1';
 const REQUEST_CONCURRENCY = 8;
 const ONE_SECOND_IN_MS = 1000;
 const SECONDARY_LIMIT_BACKOFF_MS = 30 * ONE_SECOND_IN_MS;
@@ -198,7 +199,7 @@ export function rateLimitWaitMs(status, headers, attempt, now = Date.now()) {
   if (headers.get('x-ratelimit-remaining') === '0' && resetSeconds > 0) {
     return Math.max(resetSeconds * ONE_SECOND_IN_MS - now, 0) + ONE_SECOND_IN_MS;
   }
-  return 2 ** attempt * SECONDARY_LIMIT_BACKOFF_MS;
+  return status === 429 ? 2 ** attempt * SECONDARY_LIMIT_BACKOFF_MS : null;
 }
 
 async function githubGet(url) {
@@ -247,12 +248,12 @@ async function publishedAdvisories(repo) {
 }
 
 async function isInAdvisoryDatabase(ghsaId) {
-  const response = await githubGet(`${GITHUB_API}/advisories/${ghsaId}`);
+  const response = await fetch(`${OSV_API}/vulns/${ghsaId}`);
   if (response.status === 404) {
     return false;
   }
   if (!response.ok) {
-    throw await githubError(`${ghsaId} in the Advisory Database`, response);
+    throw new Error(`${ghsaId}: OSV returned ${response.status}: ${await response.text()}`);
   }
   return true;
 }
@@ -264,7 +265,7 @@ async function main() {
   const repos = [...new Set((await mapWithConcurrency(packageNames, repositoryOf)).filter(Boolean))].sort();
   const advisories = (await mapWithConcurrency(repos, publishedAdvisories)).flat();
   const affected = findAffected(advisories, templates);
-  const inDatabase = await mapWithConcurrency(affected, ({ advisory }) => isInAdvisoryDatabase(advisory.ghsa_id), 1);
+  const inDatabase = await mapWithConcurrency(affected, ({ advisory }) => isInAdvisoryDatabase(advisory.ghsa_id));
   const unreviewed = affected.filter((_, index) => !inDatabase[index]);
   console.error(
     `Checked ${advisories.length} advisories from ${repos.length} repositories for ${packageNames.length} direct dependencies of ${templates.length} templates: ${affected.length} affect a lockfile, ${unreviewed.length} not in the Advisory Database.`,

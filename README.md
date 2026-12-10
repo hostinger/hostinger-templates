@@ -337,7 +337,9 @@ the GitHub repository of every direct dependency of every template through
 the npm registry, reads each repository's published security advisories,
 keeps those whose npm ranges match a version in a template lockfile
 (`package-lock.json` or `pnpm-lock.yaml`) and drops those already in the
-Advisory Database, which Dependabot handles. The rest go into the issue
+Advisory Database, which Dependabot handles. It asks OSV, which mirrors the
+Advisory Database, because the workflow token can't read GitHub's global
+advisories endpoint. The rest go into the issue
 "Upstream advisories not in the GitHub Advisory Database", which closes on
 the first run with nothing to report. Fix those by hand with
 `npm run bump`. Advisories filed only in the repository of a transitive
