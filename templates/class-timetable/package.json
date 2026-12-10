@@ -32,5 +32,8 @@
     "eslint-plugin-astro": "^1.7.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.68.0"
+  },
+  "overrides": {
+    "css-what": "^8.1.0"
   }
 }
