@@ -34,7 +34,7 @@ Below the poster sit a real HTML league table with the club's row highlighted, t
 
 ### Prerequisites
 
-- Node.js 22 or newer
+- Node.js 22.22.3+, 24.15+ or 26+
 - npm
 
 ### Installation

@@ -11,7 +11,7 @@
     "preview": "serve dist/sunday-league/browser"
   },
   "engines": {
-    "node": ">=22"
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   },
   "keywords": [
     "angular",
@@ -22,28 +22,26 @@
     "club-noticeboard"
   ],
   "dependencies": {
-    "@angular/common": "^21.2.0",
-    "@angular/compiler": "^21.2.0",
-    "@angular/core": "^21.2.0",
-    "@angular/platform-browser": "^21.2.0",
+    "@angular/common": "^22.3.3",
+    "@angular/compiler": "^22.3.3",
+    "@angular/core": "^22.3.3",
+    "@angular/platform-browser": "^22.3.3",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
   "devDependencies": {
-    "@angular/build": "^21.2.25",
-    "@angular/cli": "^22.2.3",
-    "@angular/compiler-cli": "^21.2.0",
+    "@angular/build": "^22.3.1",
+    "@angular/cli": "^22.3.1",
+    "@angular/compiler-cli": "^22.3.3",
     "@eslint/js": "^10.0.1",
     "angular-eslint": "22.6.0",
     "eslint": "^10.6.0",
     "serve": "^14.2.6",
-    "typescript": "~5.9.0",
+    "typescript": "~6.0.3",
     "typescript-eslint": "8.62.1"
   },
   "overrides": {
     "compression": "^1.8.2",
-    "vite": "7.3.7",
-    "minimatch@>=7.4.0 <11.0.10": "^11.0.10",
-    "css-what": "^8.1.0"
+    "minimatch@>=7.4.0 <11.0.10": "^11.0.10"
   }
 }
