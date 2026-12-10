@@ -25,25 +25,34 @@ export function compareVersions(left, right) {
   return 0;
 }
 
-export function satisfiesRange(version, range) {
+const COMPARATOR = /(>=|<=|>|<|=)?\s*v?(\d+(?:\.\d+){0,2}(?:-[0-9A-Za-z.-]+)?)/g;
+
+export function parseRange(range) {
   if (!range?.trim()) {
-    return false;
+    return null;
   }
-  return range.split(',').every((comparator) => {
-    const match = comparator.trim().match(/^(>=|<=|>|<|=)?\s*v?(\S+)$/);
-    if (!match) {
-      return false;
+  const alternatives = range.split('||').map((alternative) => {
+    if (alternative.replace(COMPARATOR, '').replace(/[\s,]/g, '') !== '') {
+      return null;
     }
-    const [, operator = '=', bound] = match;
-    const order = compareVersions(version, bound);
-    return {
-      '>=': order >= 0,
-      '<=': order <= 0,
-      '>': order > 0,
-      '<': order < 0,
-      '=': order === 0,
-    }[operator];
+    return [...alternative.matchAll(COMPARATOR)].map(([, operator = '=', bound]) => ({ operator, bound }));
   });
+  return alternatives.every((comparators) => comparators?.length > 0) ? alternatives : null;
+}
+
+export function satisfiesRange(version, range) {
+  return (parseRange(range) ?? []).some((comparators) =>
+    comparators.every(({ operator, bound }) => {
+      const order = compareVersions(version, bound);
+      return {
+        '>=': order >= 0,
+        '<=': order <= 0,
+        '>': order > 0,
+        '<': order < 0,
+        '=': order === 0,
+      }[operator];
+    }),
+  );
 }
 
 export function githubRepoFromRepository(repository) {
@@ -129,9 +138,17 @@ export function findAffected(advisories, templates) {
           continue;
         }
         const name = vulnerability.package.name;
+        const range = vulnerability.vulnerable_version_range;
+        const readable = parseRange(range) !== null;
         for (const version of template.versions.get(name) ?? []) {
-          if (satisfiesRange(version, vulnerability.vulnerable_version_range)) {
-            hits.push({ template: template.id, name, version, patched: vulnerability.patched_versions || 'no fixed version listed' });
+          if (!readable || satisfiesRange(version, range)) {
+            hits.push({
+              template: template.id,
+              name,
+              version,
+              patched: vulnerability.patched_versions || 'no fixed version listed',
+              unreadableRange: readable ? null : String(range ?? ''),
+            });
           }
         }
       }
@@ -153,7 +170,11 @@ export function renderReport(findings) {
     .map(({ advisory, hits }) => {
       const title = `### [${advisory.ghsa_id}](${advisory.html_url}) ${advisory.summary}`;
       const meta = `Severity: ${advisory.severity ?? 'unknown'}. CVE: ${advisory.cve_id ?? 'none'}. Published: ${advisory.published_at?.slice(0, 10)}.`;
-      const rows = hits.map((hit) => `- \`${hit.template}\`: \`${hit.name}@${hit.version}\`, fixed in ${hit.patched}`);
+      const rows = hits.map((hit) =>
+        hit.unreadableRange === null
+          ? `- \`${hit.template}\`: \`${hit.name}@${hit.version}\`, fixed in ${hit.patched}`
+          : `- \`${hit.template}\`: \`${hit.name}@${hit.version}\`, check by hand: the range \`${hit.unreadableRange}\` could not be read`,
+      );
       return [title, '', meta, '', ...new Set(rows)].join('\n');
     });
   return [

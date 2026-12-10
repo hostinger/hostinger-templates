@@ -8,6 +8,7 @@ import {
   githubRepoFromRepository,
   nextPageUrl,
   npmLockVersions,
+  parseRange,
   pnpmLockVersions,
   rateLimitWaitMs,
   readTemplates,
@@ -47,6 +48,27 @@ test('ranges use the Advisory Database comparator format', () => {
   assert.ok(satisfiesRange('1.2.3', '= 1.2.3'));
   assert.ok(satisfiesRange('0.9.0', '<= 1.0.0'));
   assert.ok(!satisfiesRange('1.0.0', ''));
+  assert.ok(satisfiesRange('8.3.4', '>=8.3.0,<=8.3.6'));
+});
+
+test('maintainer-typed ranges without commas or with alternatives are read too', () => {
+  assert.ok(satisfiesRange('3.5.0', '>= 3.0.0 < 4.0.0'));
+  assert.ok(!satisfiesRange('4.0.0', '>= 3.0.0 < 4.0.0'));
+  assert.ok(satisfiesRange('2.0.5', '< 1.0.0 || >= 2.0.0, < 2.1.0'));
+  assert.ok(!satisfiesRange('1.5.0', '< 1.0.0 || >= 2.0.0, < 2.1.0'));
+  assert.equal(parseRange('4.x'), null);
+  assert.equal(parseRange('all versions'), null);
+  assert.equal(parseRange('< 2.0.0 || latest'), null);
+});
+
+test('an unreadable range is reported for every template using the package, to be checked by hand', () => {
+  const advisory = {
+    ...nuxtRouteRuleAdvisory,
+    vulnerabilities: [{ package: { ecosystem: 'npm', name: 'nuxt' }, vulnerable_version_range: '4.x', patched_versions: '4.7.0' }],
+  };
+  const report = renderReport(findAffected([advisory], [template('the-rooms', { nuxt: '4.6.4' }), template('astrowind', { astro: '7.2.9' })]));
+  assert.match(report, /- `the-rooms`: `nuxt@4\.6\.4`, check by hand: the range `4\.x` could not be read/);
+  assert.ok(!report.includes('astrowind'));
 });
 
 test('GitHub repositories are read from every npm repository format', () => {

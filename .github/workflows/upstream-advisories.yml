@@ -47,8 +47,8 @@ jobs:
 
           if [ "$(wc -c < report.md)" -gt "$MAX_ISSUE_BODY_BYTES" ]; then
             head -c "$MAX_ISSUE_BODY_BYTES" report.md > body.md
-            printf '\n\nTruncated. The full list is in the workflow run summary: %s\n' \
-              "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> body.md
+            printf '\n\nTruncated. The full list is in the summary of the latest run: %s\n' \
+              "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/upstream-advisories.yml" >> body.md
           else
             cp report.md body.md
           fi
