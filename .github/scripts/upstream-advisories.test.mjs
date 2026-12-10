@@ -9,6 +9,7 @@ import {
   nextPageUrl,
   npmLockVersions,
   pnpmLockVersions,
+  rateLimitWaitMs,
   readTemplates,
   renderReport,
   satisfiesRange,
@@ -159,4 +160,13 @@ test('advisory pages are followed through the Link header', () => {
   assert.equal(nextPageUrl(`<${next}>; rel="next", <https://api.github.com/x>; rel="prev"`), next);
   assert.equal(nextPageUrl('<https://api.github.com/x>; rel="prev"'), null);
   assert.equal(nextPageUrl(null), null);
+});
+
+test('rate-limited requests wait for Retry-After, the limit reset or a growing backoff', () => {
+  const headers = (entries) => new Headers(entries);
+  assert.equal(rateLimitWaitMs(404, headers({}), 0), null);
+  assert.equal(rateLimitWaitMs(403, headers({ 'retry-after': '60' }), 0), 60_000);
+  assert.equal(rateLimitWaitMs(403, headers({ 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1100' }), 0, 1_000_000), 101_000);
+  assert.equal(rateLimitWaitMs(429, headers({}), 0), 30_000);
+  assert.equal(rateLimitWaitMs(403, headers({}), 2), 120_000);
 });

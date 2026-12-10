@@ -6,6 +6,10 @@ import { fileURLToPath } from 'node:url';
 const GITHUB_API = 'https://api.github.com';
 const NPM_REGISTRY = 'https://registry.npmjs.org';
 const REQUEST_CONCURRENCY = 8;
+const ONE_SECOND_IN_MS = 1000;
+const SECONDARY_LIMIT_BACKOFF_MS = 30 * ONE_SECOND_IN_MS;
+const MAX_RATE_LIMIT_WAIT_MS = 10 * 60 * ONE_SECOND_IN_MS;
+const MAX_RATE_LIMIT_RETRIES = 3;
 const SEVERITY_ORDER = ['critical', 'high', 'medium', 'low', 'unknown'];
 
 export function compareVersions(left, right) {
@@ -160,7 +164,7 @@ export function renderReport(findings) {
   ].join('\n');
 }
 
-async function mapWithConcurrency(items, worker) {
+async function mapWithConcurrency(items, worker, concurrency = REQUEST_CONCURRENCY) {
   const results = new Array(items.length);
   let next = 0;
   const run = async () => {
@@ -170,7 +174,7 @@ async function mapWithConcurrency(items, worker) {
       results[index] = await worker(items[index]);
     }
   };
-  await Promise.all(Array.from({ length: Math.min(REQUEST_CONCURRENCY, items.length) }, run));
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, run));
   return results;
 }
 
@@ -180,6 +184,37 @@ function githubHeaders() {
     headers.authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   }
   return headers;
+}
+
+export function rateLimitWaitMs(status, headers, attempt, now = Date.now()) {
+  if (status !== 403 && status !== 429) {
+    return null;
+  }
+  const retryAfterSeconds = Number(headers.get('retry-after'));
+  if (retryAfterSeconds > 0) {
+    return retryAfterSeconds * ONE_SECOND_IN_MS;
+  }
+  const resetSeconds = Number(headers.get('x-ratelimit-reset'));
+  if (headers.get('x-ratelimit-remaining') === '0' && resetSeconds > 0) {
+    return Math.max(resetSeconds * ONE_SECOND_IN_MS - now, 0) + ONE_SECOND_IN_MS;
+  }
+  return 2 ** attempt * SECONDARY_LIMIT_BACKOFF_MS;
+}
+
+async function githubGet(url) {
+  for (let attempt = 0; ; attempt += 1) {
+    const response = await fetch(url, { headers: githubHeaders() });
+    const waitMs = rateLimitWaitMs(response.status, response.headers, attempt);
+    if (waitMs === null || attempt >= MAX_RATE_LIMIT_RETRIES || waitMs > MAX_RATE_LIMIT_WAIT_MS) {
+      return response;
+    }
+    console.error(`${url}: GitHub returned ${response.status}, retrying in ${Math.round(waitMs / ONE_SECOND_IN_MS)}s: ${await response.text()}`);
+    await new Promise((resolve) => setTimeout(resolve, waitMs));
+  }
+}
+
+async function githubError(subject, response) {
+  return new Error(`${subject}: GitHub returned ${response.status}: ${await response.text()}`);
 }
 
 async function repositoryOf(packageName) {
@@ -198,12 +233,12 @@ async function publishedAdvisories(repo) {
   const advisories = [];
   let url = `${GITHUB_API}/repos/${repo}/security-advisories?state=published&per_page=100`;
   while (url) {
-    const response = await fetch(url, { headers: githubHeaders() });
+    const response = await githubGet(url);
     if (response.status === 404) {
       return advisories;
     }
     if (!response.ok) {
-      throw new Error(`${repo}: GitHub returned ${response.status} for its security advisories`);
+      throw await githubError(`${repo} security advisories`, response);
     }
     advisories.push(...(await response.json()));
     url = nextPageUrl(response.headers.get('link'));
@@ -212,12 +247,12 @@ async function publishedAdvisories(repo) {
 }
 
 async function isInAdvisoryDatabase(ghsaId) {
-  const response = await fetch(`${GITHUB_API}/advisories/${ghsaId}`, { headers: githubHeaders() });
+  const response = await githubGet(`${GITHUB_API}/advisories/${ghsaId}`);
   if (response.status === 404) {
     return false;
   }
   if (!response.ok) {
-    throw new Error(`${ghsaId}: GitHub returned ${response.status} for the Advisory Database`);
+    throw await githubError(`${ghsaId} in the Advisory Database`, response);
   }
   return true;
 }
@@ -229,7 +264,7 @@ async function main() {
   const repos = [...new Set((await mapWithConcurrency(packageNames, repositoryOf)).filter(Boolean))].sort();
   const advisories = (await mapWithConcurrency(repos, publishedAdvisories)).flat();
   const affected = findAffected(advisories, templates);
-  const inDatabase = await mapWithConcurrency(affected, ({ advisory }) => isInAdvisoryDatabase(advisory.ghsa_id));
+  const inDatabase = await mapWithConcurrency(affected, ({ advisory }) => isInAdvisoryDatabase(advisory.ghsa_id), 1);
   const unreviewed = affected.filter((_, index) => !inDatabase[index]);
   console.error(
     `Checked ${advisories.length} advisories from ${repos.length} repositories for ${packageNames.length} direct dependencies of ${templates.length} templates: ${affected.length} affect a lockfile, ${unreviewed.length} not in the Advisory Database.`,
