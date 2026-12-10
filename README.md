@@ -327,6 +327,22 @@ into alerts and security PRs without a push. It also runs on every push to
 GitHub's own lockfile parse, so without a fresh snapshot, alerts fixed by a
 merge would stay open until the next daily run.
 
+Dependabot, `npm audit` and OSV-Scanner only know advisories in the GitHub
+Advisory Database. A maintainer's repository advisory reaches it only after
+GitHub reviews it, which can take weeks, so a fixed upstream release can sit
+unpatched here with no alert (Nuxt GHSA-vrh2-cfcx-c3fg, HSTG-25894).
+`.github/workflows/upstream-advisories.yml` runs
+`.github/scripts/upstream-advisories.mjs` every day at 05:37 UTC: it finds
+the GitHub repository of every direct dependency of every template through
+the npm registry, reads each repository's published security advisories,
+keeps those whose npm ranges match a version in a template lockfile
+(`package-lock.json` or `pnpm-lock.yaml`) and drops those already in the
+Advisory Database, which Dependabot handles. The rest go into the issue
+"Upstream advisories not in the GitHub Advisory Database", which closes on
+the first run with nothing to report. Fix those by hand with
+`npm run bump`. Advisories filed only in the repository of a transitive
+dependency are not covered.
+
 ## Translations
 
 Template summaries, descriptions and category labels are shown in hPanel in English, straight from `templates.json` — there is no translation pipeline for the v1 release.

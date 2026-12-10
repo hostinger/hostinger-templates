@@ -1,0 +1,66 @@
+name: Upstream advisories
+
+on:
+  schedule:
+    - cron: "37 5 * * *"
+  pull_request:
+    paths:
+      - ".github/workflows/upstream-advisories.yml"
+      - ".github/scripts/upstream-advisories.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE_TITLE: "Upstream advisories not in the GitHub Advisory Database"
+      MAX_ISSUE_BODY_BYTES: "60000"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Find upstream advisories that affect a template
+        run: node .github/scripts/upstream-advisories.mjs > report.md
+      - name: Show the report
+        run: cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Open, update or close the tracking issue
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          existing=$(gh issue list --state open --search "in:title \"$ISSUE_TITLE\"" --json number,title \
+            --jq "map(select(.title == \"$ISSUE_TITLE\")) | .[0].number // empty")
+
+          if [ ! -s report.md ]; then
+            if [ -n "$existing" ]; then
+              gh issue close "$existing" --comment "No upstream advisory outside the GitHub Advisory Database affects a template any more. Closing."
+            fi
+            exit 0
+          fi
+
+          if [ "$(wc -c < report.md)" -gt "$MAX_ISSUE_BODY_BYTES" ]; then
+            head -c "$MAX_ISSUE_BODY_BYTES" report.md > body.md
+            printf '\n\nTruncated. The full list is in the workflow run summary: %s\n' \
+              "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> body.md
+          else
+            cp report.md body.md
+          fi
+
+          if [ -z "$existing" ]; then
+            gh issue create --title "$ISSUE_TITLE" --body-file body.md
+            exit 0
+          fi
+
+          current=$(gh issue view "$existing" --json body --jq .body | tr -d '\r')
+          wanted=$(tr -d '\r' < body.md)
+          if [ "$current" != "$wanted" ]; then
+            gh issue edit "$existing" --body-file body.md
+            gh issue comment "$existing" --body "The list changed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi
