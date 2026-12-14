@@ -28,7 +28,7 @@ permissions:
 
 jobs:
   changes:
-    runs-on: ubuntu-latest
+    runs-on: github-public-c2-m8
     outputs:
       ids: ${{ steps.changes.outputs.ids }}
       failed: ${{ steps.changes.outputs.failed }}
@@ -75,7 +75,7 @@ jobs:
   report-failed-demos:
     needs: changes
     if: needs.changes.outputs.failed != ''
-    runs-on: ubuntu-latest
+    runs-on: github-public-c2-m8
     steps:
       - name: Report enabled pages without a working demo
         env:
@@ -93,7 +93,7 @@ jobs:
   queue:
     needs: changes
     if: needs.changes.outputs.dispatch == 'true'
-    runs-on: ubuntu-latest
+    runs-on: github-public-c2-m8
     steps:
       - name: Queue the hostinger.com rebuild
         env:
