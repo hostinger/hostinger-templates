@@ -6890,25 +6890,69 @@
     },
     {
       "id": "astro-chiri",
-      "name": "astro-chiri",
-      "summary": "",
-      "description": "",
+      "name": "Chiri",
+      "summary": "A minimal, text-first Astro blog theme with Markdown and MDX posts, math, feeds and automatic light and dark themes.",
+      "description": "Chiri is an open-source minimal blog theme built with Astro, for writers and developers who want a calm, distraction-free place to publish. The home page pairs a short introduction with a dated post list, and posts support MDX, KaTeX math, a table of contents, code copy buttons and link cards, with RSS and Atom feeds and a sitemap built in.",
       "bucket": "Technical and SaaS",
-      "categories": [],
-      "whoItsFor": "",
+      "categories": [
+        "Blog"
+      ],
+      "whoItsFor": "A writer or developer starting a minimal blog",
       "demoUrl": "https://astro-chiri.hostingertemplates.com",
       "classification": {
-        "categories": [],
-        "useCases": [],
-        "frameworks": []
+        "categories": [
+          "blog",
+          "writing",
+          "personal-publishing"
+        ],
+        "useCases": [
+          "blogging",
+          "writing",
+          "publishing"
+        ],
+        "frameworks": [
+          "astro"
+        ]
       },
-      "features": [],
+      "features": [
+        {
+          "id": "minimal-home-and-post-list",
+          "name": "Minimal home page and post list",
+          "description": "An editable introduction above a dated list of posts in a narrow, centred column."
+        },
+        {
+          "id": "markdown-mdx-posts",
+          "name": "Markdown and MDX posts",
+          "description": "Posts written as Markdown or MDX files, with KaTeX math, a table of contents on wide screens, code copy buttons, an image viewer and link cards."
+        },
+        {
+          "id": "light-and-dark-themes",
+          "name": "Light and dark themes",
+          "description": "Follows the visitor's system theme, with an optional toggle button switched on in the settings file."
+        },
+        {
+          "id": "feeds-sitemap-open-graph",
+          "name": "Feeds, sitemap and Open Graph",
+          "description": "RSS and Atom feeds, a generated sitemap and Open Graph tags for sharing."
+        }
+      ],
       "technology": {
-        "languages": [],
-        "frameworks": [],
-        "styling": [],
-        "data": [],
-        "deployment": []
+        "languages": [
+          "TypeScript"
+        ],
+        "frameworks": [
+          "Astro"
+        ],
+        "styling": [
+          "Plain CSS with custom properties and scoped component styles"
+        ],
+        "data": [
+          "Markdown and MDX content collections",
+          "Typed TypeScript content and configuration"
+        ],
+        "deployment": [
+          "Static production output in dist/"
+        ]
       },
       "compatibility": {
         "runtimes": [
@@ -6961,7 +7005,16 @@
           "height": 900
         }
       },
-      "searchTerms": []
+      "searchTerms": [
+        "minimal blog",
+        "personal blog",
+        "writing blog",
+        "markdown blog",
+        "developer blog",
+        "katex math blog",
+        "rss blog",
+        "astro blog theme"
+      ]
     }
   ],
   "retired": []

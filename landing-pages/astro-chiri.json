@@ -1,0 +1,41 @@
+{
+  "landingPage": {
+    "enabled": true,
+    "popular": false,
+    "recommended": false,
+    "heroTitle": "Minimal blog website template",
+    "heroDescription": "A calm, text-first blog for writers and developers, with Markdown and MDX posts, math, feeds and automatic dark mode, deployed on Hostinger at a reviewed version.",
+    "about": "Chiri is a minimal open-source blog theme built with Astro by its original author, for writers and developers who want their words to take centre stage. The home page shows a short introduction above a clean, dated list of posts, and each post page offers a table of contents on wide screens, copy buttons on code blocks, an image viewer and KaTeX math. You write posts as Markdown or MDX files, and a single settings file controls the site title, author, layout width, date format and which reading features are on. Replace the sample introduction and posts with your own to make it yours. Hostinger deploys the original project at a version we have reviewed, with its MIT license, from GitHub on Node.js hosting.",
+    "features": [
+      {
+        "title": "Minimal post list",
+        "description": "A short introduction above a dated list of posts in a narrow, centred column that keeps attention on the writing."
+      },
+      {
+        "title": "Markdown and MDX posts",
+        "description": "Write posts as plain Markdown or MDX files, with drafts kept out of the published site."
+      },
+      {
+        "title": "Math and code",
+        "description": "KaTeX renders math formulas, and every code block gets a copy button."
+      },
+      {
+        "title": "Reader-friendly post pages",
+        "description": "A table of contents on wide screens, an image viewer for photos and link cards that preview the pages you reference."
+      },
+      {
+        "title": "Light and dark themes",
+        "description": "The site follows each visitor's system theme, with an optional toggle you can switch on in the settings."
+      },
+      {
+        "title": "Feeds and sitemap",
+        "description": "RSS and Atom feeds, a generated sitemap and Open Graph tags help readers subscribe and share your posts."
+      }
+    ],
+    "metaTitle": "Minimal Astro Blog Theme – Chiri",
+    "metaDescription": "Start a minimal blog with Chiri, an open-source Astro theme with Markdown and MDX posts, math, RSS feeds and dark mode. Deploy it on Hostinger.",
+    "short": "Minimal Astro blog theme with Markdown, MDX, math and RSS feeds.",
+    "long": "Chiri is an open-source minimal blog theme built with Astro. It puts your writing first with a dated post list, Markdown and MDX posts, KaTeX math, RSS and Atom feeds, a sitemap and automatic light and dark themes.",
+    "kbUrl": null
+  }
+}
