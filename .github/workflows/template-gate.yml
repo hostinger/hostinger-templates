@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   detect:
-    runs-on: ubuntu-latest
+    runs-on: github-public-c2-m8
     outputs:
       templates: ${{ steps.list.outputs.templates }}
       empty: ${{ steps.list.outputs.empty }}
@@ -42,7 +42,7 @@ jobs:
           echo "Affected templates: $templates"
 
   validate:
-    runs-on: ubuntu-latest
+    runs-on: github-public-c2-m8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,7 +72,7 @@ jobs:
   preview:
     needs: detect
     if: needs.detect.outputs.empty == 'false'
-    runs-on: ubuntu-latest
+    runs-on: github-public-c2-m8
     permissions:
       contents: read
     strategy:
@@ -212,7 +212,7 @@ jobs:
   comment:
     needs: [detect, preview]
     if: always() && github.event.pull_request
-    runs-on: ubuntu-latest
+    runs-on: github-public-c2-m8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -370,7 +370,7 @@ jobs:
   template-gate:
     needs: [detect, validate, preview]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: github-public-c2-m8
     steps:
       - name: Check the gate jobs
         env:
