@@ -1,0 +1,45 @@
+{
+  "landingPage": {
+    "enabled": true,
+    "popular": false,
+    "recommended": false,
+    "heroTitle": "Minimal blog website template for developers and writers",
+    "heroDescription": "Astro Cactus, the open-source Astro and Tailwind CSS blog starter with posts, notes, tags and search, deployed on Hostinger at a reviewed version.",
+    "about": "Astro Cactus is an open-source blog starter for Astro, built with Tailwind CSS by its original author. It suits developers and writers who want a fast, minimal personal blog with a clean monospaced look. Readers land on a home page with an introduction, pinned posts, recent posts and notes, then browse long-form posts, short notes and tag pages, or open the search window. Every post gets its own generated social image, and a sitemap and RSS feed come with each build. To make it yours, you change the site name, author and description in one settings file, replace the sample posts and notes with your own Markdown files, and swap the logo and social links. Hostinger deploys the original project from GitHub at a version we have checked, so you start from the real Astro Cactus code and its MIT license.",
+    "features": [
+      {
+        "title": "Posts and notes",
+        "description": "Write long-form posts and quick notes as Markdown or MDX files, pin favourites to the home page and keep drafts out of the live site."
+      },
+      {
+        "title": "Tag pages",
+        "description": "Group related posts under tags, with a page that lists every tag and the posts that use it."
+      },
+      {
+        "title": "Built-in search",
+        "description": "A search window in the header looks through your posts and notes without any outside search service."
+      },
+      {
+        "title": "Generated social images",
+        "description": "A share image is created for every post at build time, so links to your writing look tidy when shared."
+      },
+      {
+        "title": "SEO and RSS",
+        "description": "Meta tags, a sitemap, robots rules and an RSS feed are produced with every build."
+      },
+      {
+        "title": "Light and dark theme",
+        "description": "Visitors switch between light and dark themes from the header, and code blocks follow the chosen theme."
+      },
+      {
+        "title": "Made for technical writing",
+        "description": "Syntax-highlighted code blocks, callout boxes and footnotes help you explain code and ideas clearly."
+      }
+    ],
+    "metaTitle": "Minimal Blog Website Template with Astro Cactus",
+    "metaDescription": "Start a fast, minimal blog with Astro Cactus, the open-source Astro and Tailwind CSS starter with posts, notes, tags and search. Deploy it on Hostinger.",
+    "short": "Minimal Astro blog starter with posts, notes, tags and search.",
+    "long": "Astro Cactus is an open-source Astro and Tailwind CSS blog starter for developers and writers, with Markdown posts and notes, tag pages, static search, generated social images, an RSS feed and a light and dark theme.",
+    "kbUrl": null
+  }
+}
