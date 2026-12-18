@@ -6,6 +6,7 @@ updates:
     directories:
       - "/templates/api-reference"
       - "/templates/astro-chiri"
+      - "/templates/astro-theme-cactus"
       - "/templates/astrowind"
       - "/templates/bakery-preorder"
       - "/templates/callout"

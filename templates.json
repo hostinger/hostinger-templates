@@ -7015,6 +7015,133 @@
         "rss blog",
         "astro blog theme"
       ]
+    },
+    {
+      "id": "astro-theme-cactus",
+      "name": "Astro Cactus",
+      "summary": "A minimal, monospaced Astro blog with posts, short notes, tags, search and a light and dark theme.",
+      "description": "Astro Cactus is the open-source blog starter by Chris Williams, built with Astro and Tailwind CSS, for developers and writers who want a fast, minimal personal blog they write in Markdown. It includes long-form posts, short notes, tag pages, static search, an RSS feed and automatically generated social images for every post.",
+      "bucket": "Technical and SaaS",
+      "categories": [
+        "Blog"
+      ],
+      "whoItsFor": "A developer or writer starting a personal blog",
+      "demoUrl": "https://astro-theme-cactus.hostingertemplates.com",
+      "classification": {
+        "categories": [
+          "blog",
+          "personal-website",
+          "writing"
+        ],
+        "useCases": [
+          "blogging",
+          "notes",
+          "publishing"
+        ],
+        "frameworks": [
+          "astro",
+          "tailwindcss"
+        ]
+      },
+      "features": [
+        {
+          "id": "posts-and-notes",
+          "name": "Posts and notes",
+          "description": "Long-form blog posts and shorter notes written as Markdown or MDX files, with pinned posts and drafts."
+        },
+        {
+          "id": "tags-and-search",
+          "name": "Tags and site search",
+          "description": "Tag pages that group related posts, plus a search window that looks through posts and notes."
+        },
+        {
+          "id": "generated-social-images",
+          "name": "Generated social images",
+          "description": "An Open Graph image is created for every post at build time, alongside a sitemap, robots rules and an RSS feed."
+        },
+        {
+          "id": "light-and-dark-theme",
+          "name": "Light and dark theme",
+          "description": "A header switch between light and dark themes, with code blocks styled to match each one."
+        }
+      ],
+      "technology": {
+        "languages": [
+          "TypeScript"
+        ],
+        "frameworks": [
+          "Astro"
+        ],
+        "styling": [
+          "Tailwind CSS"
+        ],
+        "data": [
+          "Markdown and MDX content collections",
+          "Typed TypeScript content and configuration"
+        ],
+        "deployment": [
+          "Static production output in dist/"
+        ]
+      },
+      "compatibility": {
+        "runtimes": [
+          {
+            "name": "Node.js",
+            "versions": [
+              "24+"
+            ]
+          }
+        ]
+      },
+      "deploy": {
+        "outputDirectory": "dist",
+        "nodeVersion": 24
+      },
+      "routes": [
+        "/"
+      ],
+      "source": {
+        "repository": "chrismwilliams/astro-theme-cactus",
+        "track": "releases",
+        "ref": "v8.3.0",
+        "commit": "82eabb6151a8e47838cb7f6d12ea29451926bd3e",
+        "license": "MIT"
+      },
+      "media": {
+        "thumbnail": {
+          "path": "templates/astro-theme-cactus/preview/astro-theme-cactus-thumbnail.png",
+          "url": "https://github.com/hostinger/hostinger-templates/blob/main/templates/astro-theme-cactus/preview/astro-theme-cactus-thumbnail.png?raw=true",
+          "source": "viewport",
+          "width": 1440,
+          "height": 900,
+          "aspectRatio": "16:10",
+          "variants": [
+            {
+              "width": 480,
+              "path": "templates/astro-theme-cactus/preview/astro-theme-cactus-thumbnail-480.webp"
+            },
+            {
+              "width": 960,
+              "path": "templates/astro-theme-cactus/preview/astro-theme-cactus-thumbnail-960.webp"
+            }
+          ]
+        },
+        "preview": {
+          "path": "templates/astro-theme-cactus/preview/astro-theme-cactus-homepage.png",
+          "url": "https://github.com/hostinger/hostinger-templates/blob/main/templates/astro-theme-cactus/preview/astro-theme-cactus-homepage.png?raw=true",
+          "source": "fullPage",
+          "width": 1440,
+          "height": 1329
+        }
+      },
+      "searchTerms": [
+        "astro blog",
+        "minimal blog theme",
+        "developer blog",
+        "markdown blog",
+        "personal blog",
+        "tailwind blog starter"
+      ]
     }
   ],
   "retired": []
