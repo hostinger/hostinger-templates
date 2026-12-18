@@ -255,6 +255,9 @@
             },
             "nodeVersion": {
               "enum": [18, 20, 22, 24]
+            },
+            "packageManager": {
+              "enum": ["npm", "bun"]
             }
           }
         },

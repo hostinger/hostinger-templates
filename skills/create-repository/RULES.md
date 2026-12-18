@@ -27,6 +27,11 @@ Unattended runs read these inputs from the Jira issue instead of asking; see
   authoritative.
 - Do not use Gatsby. Prefer Vite, Astro, Next.js, Nuxt, or SvelteKit.
 - Use npm and commit `package-lock.json`.
+- After the npm checks pass, run `bun install` and `bun run build` in the
+  template (delete the `bun.lock` it writes; never commit it). When both
+  succeed, set `deploy.packageManager` to `bun` in `templates.json`: Hostinger
+  then builds the template with Bun, about four times faster. Leave it unset
+  when either fails.
 - Pin framework and shared tooling versions from `versions/catalog.json`.
   Do not invent a lower pin. Use caret ranges (`^x.y.z`), not exact
   framework versions.

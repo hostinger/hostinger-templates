@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { appendFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
+import { basename, delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // The commands the Template gate runs for one template. Our own templates
@@ -33,6 +33,24 @@ export function catalogEntry(templateDir, catalogFile = join(scriptsDir, '..', '
 
 export function isVendored(entry) {
   return Boolean(entry?.source);
+}
+
+// Hostinger builds a template with the package manager its `deploy` block
+// names (bun), whatever lockfile it ships: Bun reads package-lock.json. The
+// gate keeps installing, linting and auditing with npm, which also checks the
+// lockfile is in sync, and then rebuilds with Bun so a template that breaks
+// under it fails here and not for a customer.
+export function buildsWithBun(entry) {
+  return entry?.deploy?.packageManager === 'bun';
+}
+
+// Mirrors what the servers run: a plain install, with no frozen lockfile
+// (there is no bun.lock to freeze).
+export function bunBuildSteps() {
+  return [
+    ['bun', ['install', '--save-text-lockfile']],
+    ['bun', ['run', 'build']],
+  ];
 }
 
 export function readPackage(templateDir) {
@@ -139,9 +157,23 @@ export function auditPolicy(templateDir, entry) {
   return staticOutputDir(templateDir, entry.deploy) ? 'static-warn' : 'server-strict';
 }
 
-// Corepack must not stop at an interactive download prompt in CI.
-export function commandEnv(extra = {}) {
-  return { ...process.env, COREPACK_ENABLE_DOWNLOAD_PROMPT: '0', ...extra };
+export function corepackShimsDir(nodePath = process.execPath) {
+  return join(dirname(nodePath), '..', 'lib', 'node_modules', 'corepack', 'shims');
+}
+
+// Hostinger's servers run pnpm the same way (hosting-api NodeJs.php): the
+// running node's bin and then Corepack's shims lead PATH, so a package script
+// that calls pnpm itself reaches the shim and the project's pinned version;
+// a project that pins none gets Corepack's bundled default, never the
+// registry's latest. Corepack must not stop at a download prompt in CI.
+export function commandEnv(extra = {}, { env = process.env, nodePath = process.execPath } = {}) {
+  return {
+    ...env,
+    PATH: [dirname(nodePath), corepackShimsDir(nodePath), env.PATH].filter(Boolean).join(delimiter),
+    COREPACK_ENABLE_DOWNLOAD_PROMPT: '0',
+    COREPACK_DEFAULT_TO_LATEST: '0',
+    ...extra,
+  };
 }
 
 function run(command, args, cwd) {
@@ -179,7 +211,24 @@ function main() {
     return;
   }
   const [command, args] = packageManagerCommand(pm, ['run', step]);
-  process.exit(run(command, args, templateDir));
+  const status = run(command, args, templateDir);
+  if (step !== 'build' || status !== 0 || !buildsWithBun(entry)) {
+    process.exit(status);
+  }
+  process.exit(buildWithBun(templateDir));
+}
+
+function buildWithBun(templateDir) {
+  console.log('Rebuilding with Bun, the package manager Hostinger builds this template with.');
+  rmSync(join(templateDir, 'node_modules'), { recursive: true, force: true });
+  for (const [command, args] of bunBuildSteps()) {
+    const status = run(command, args, templateDir);
+    if (status !== 0) {
+      console.log(`::error::templates/${basename(templateDir)} builds with npm but \`${[command, ...args].join(' ')}\` failed. Fix it, or drop deploy.packageManager from templates.json.`);
+      return status;
+    }
+  }
+  return 0;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

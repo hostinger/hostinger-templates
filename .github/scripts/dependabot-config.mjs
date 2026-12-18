@@ -34,9 +34,6 @@ export function renderDependabotConfig(ids) {
     '        group-by: dependency-name',
     '        patterns:',
     '          - "*"',
-    '        update-types:',
-    '          - minor',
-    '          - patch',
   ];
   return `${lines.join('\n')}\n`;
 }

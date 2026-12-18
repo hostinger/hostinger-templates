@@ -173,6 +173,17 @@ to add an entry.
 - `deploy.nodeVersion` (18, 20, 22 or 24) overrides the Node.js version the
   hosting API detects from the archive. Set it only when the project requires
   a newer version than the detected one (for example `engines.node: ">=24"`).
+- `deploy.packageManager` (`npm` or `bun`) names the package manager Hostinger
+  builds the template with; without it the hosting API picks one from the
+  lockfile (npm for `package-lock.json`). Set `bun` on a template that ships a
+  `package-lock.json` once `bun install` and `bun run build` both succeed on
+  it: Bun reads that lockfile (same installed packages as npm) and the servers
+  build about four times faster with it. A `deploy` block that holds only
+  `packageManager` overrides nothing else. Keep `package-lock.json` and never
+  commit a `bun.lock`: Dependabot's security updates and `npm audit` follow the
+  npm lockfile. Don't set it on a template with a pnpm lockfile, which Bun can't
+  read. `validate-catalog.mjs` enforces all three, and the Template gate
+  rebuilds a `bun` template with Bun after its npm build.
 - Use `null` for an unknown optional scalar and `[]` only when a list genuinely
   has no values.
 

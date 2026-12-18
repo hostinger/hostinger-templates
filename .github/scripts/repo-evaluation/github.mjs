@@ -25,7 +25,8 @@ export async function collectFacts(fullName, { appDir = null, ref = null, token 
   const readFirst = (paths) => read(paths.find((path) => tree.includes(path)) ?? '');
   const manifestPath = [`${base}manifest.json`, `${base}public/manifest.json`].find((path) => tree.includes(path));
 
-  const [packageJson, rootPackageJson, manifestJson, envExample, compose, prismaSchema, pnpmWorkspace] = await Promise.all([
+  const pnpmLockPath = `${base}pnpm-lock.yaml`;
+  const [packageJson, rootPackageJson, manifestJson, envExample, compose, prismaSchema, pnpmWorkspace, pnpmLockStart] = await Promise.all([
     readJson(`${base}package.json`),
     base ? readJson('package.json') : null,
     manifestPath ? readJson(manifestPath) : null,
@@ -33,6 +34,7 @@ export async function collectFacts(fullName, { appDir = null, ref = null, token 
     readFirst([`${base}docker-compose.yml`, `${base}docker-compose.yaml`, `${base}compose.yaml`, `${base}compose.yml`]),
     readFirst([`${base}prisma/schema.prisma`, 'prisma/schema.prisma']),
     read('pnpm-workspace.yaml'),
+    tree.includes(pnpmLockPath) ? github.rawStart(fullName, commit, pnpmLockPath) : null,
   ]);
 
   const lockfiles = [
@@ -68,6 +70,7 @@ export async function collectFacts(fullName, { appDir = null, ref = null, token 
     packageJson,
     manifestJson,
     lockfiles: [...new Set(lockfiles)],
+    pnpmLockfileVersion: lockfileVersion(pnpmLockStart),
     hasPnpmWorkspace: /^packages\s*:/m.test(pnpmWorkspace ?? ''),
     isPhpApp: tree.includes(`${base}composer.json`) && (tree.includes(`${base}artisan`) || tree.some((path) => path.startsWith(`${base}public/index.php`))),
     hasRootWorkspaces: Boolean(rootPackageJson?.workspaces),
@@ -109,10 +112,38 @@ export function createClient(token) {
       return response.json();
     },
     async raw(fullName, ref, path) {
-      const response = await fetch(`${API}/repos/${fullName}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${ref}`, {
-        headers: { ...headers, Accept: 'application/vnd.github.raw+json' },
-      });
+      const response = await fetchRaw(fullName, ref, path);
       return response.ok ? response.text() : null;
     },
+    // The first bytes only, for files such as lockfiles that run to megabytes.
+    async rawStart(fullName, ref, path, bytes = 512) {
+      const response = await fetchRaw(fullName, ref, path);
+      if (!response.ok || !response.body) {
+        return null;
+      }
+      const reader = response.body.getReader();
+      const chunks = [];
+      let size = 0;
+      while (size < bytes) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+        chunks.push(value);
+        size += value.length;
+      }
+      await reader.cancel();
+      return Buffer.concat(chunks).toString('utf8');
+    },
   };
+
+  function fetchRaw(fullName, ref, path) {
+    return fetch(`${API}/repos/${fullName}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${ref}`, {
+      headers: { ...headers, Accept: 'application/vnd.github.raw+json' },
+    });
+  }
+}
+
+export function lockfileVersion(lockfileStart) {
+  return lockfileStart?.match(/^lockfileVersion:\s*['"]?(\d+(?:\.\d+)?)/m)?.[1] ?? null;
 }

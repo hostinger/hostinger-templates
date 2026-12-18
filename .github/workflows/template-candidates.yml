@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   pick:
-    runs-on: ubuntu-latest
+    runs-on: github-public-c2-m8
     permissions:
       contents: read
       pull-requests: read
@@ -61,7 +61,7 @@ jobs:
   prepare:
     needs: pick
     if: needs.pick.outputs.candidates != '[]' && needs.pick.outputs.candidates != ''
-    runs-on: ubuntu-latest
+    runs-on: github-public-c2-m8
     strategy:
       fail-fast: false
       matrix:

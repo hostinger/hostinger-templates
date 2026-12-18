@@ -1,5 +1,6 @@
 import { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { catalogBuildSettings } from './catalog-build-settings.mjs';
 import { createHostingerApi } from './hostinger-api.mjs';
 import { smoke } from './hostinger-smoke.mjs';
 
@@ -193,21 +194,6 @@ async function buildNodeApp(domain, demo, result) {
     console.log(result.buildLogTail);
     throw new Error(`Node.js build ${build.uuid} ${finished.state}`);
   }
-}
-
-function catalogBuildSettings(deploy = {}) {
-  const mapping = {
-    appType: 'app_type',
-    buildCommand: 'build_script',
-    outputDirectory: 'output_directory',
-    entryFile: 'entry_file',
-    nodeVersion: 'node_version',
-  };
-  return Object.fromEntries(
-    Object.entries(mapping)
-      .filter(([key]) => deploy[key])
-      .map(([key, field]) => [field, deploy[key]]),
-  );
 }
 
 function describeSmoke(result) {

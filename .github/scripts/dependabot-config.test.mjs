@@ -16,6 +16,10 @@ test('security updates open one PR per vulnerable package', () => {
   assert.match(renderDependabotConfig(['callout']), /applies-to: security-updates\n\s+group-by: dependency-name\n/);
 });
 
+test('security updates keep fixes that need a major version', () => {
+  assert.ok(!renderDependabotConfig(['callout']).includes('update-types:'));
+});
+
 test('template directories are the folders with a package.json, sorted', () => {
   const root = mkdtempSync(join(tmpdir(), 'dependabot-config-'));
   try {

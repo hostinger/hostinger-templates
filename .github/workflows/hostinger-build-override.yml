@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   override:
-    runs-on: ubuntu-latest
+    runs-on: github-public-c2-m8
     environment: template-pr-check-override
     steps:
       - name: Post hostinger-build=success
