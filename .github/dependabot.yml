@@ -5,6 +5,7 @@ updates:
   - package-ecosystem: npm
     directories:
       - "/templates/api-reference"
+      - "/templates/astro-chiri"
       - "/templates/astrowind"
       - "/templates/bakery-preorder"
       - "/templates/callout"
