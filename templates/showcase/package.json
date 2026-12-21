@@ -15,7 +15,7 @@
   },
   "license": "MIT",
   "dependencies": {
-    "astro": "^7.4.7"
+    "astro": "^7.4.14"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
