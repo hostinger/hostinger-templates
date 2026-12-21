@@ -26,10 +26,10 @@
   "license": "MIT",
   "dependencies": {
     "@fastify/formbody": "^9.0.0",
-    "@fastify/static": "^10.1.3",
+    "@fastify/static": "^10.1.12",
     "@fastify/view": "^12.0.0",
     "ejs": "^6.0.1",
-    "fastify": "^5.12.6"
+    "fastify": "^5.12.10"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
