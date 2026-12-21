@@ -61,6 +61,13 @@ test('maintainer-typed ranges without commas or with alternatives are read too',
   assert.equal(parseRange('< 2.0.0 || latest'), null);
 });
 
+test('a note after a semicolon does not make a range unreadable', () => {
+  assert.ok(satisfiesRange('3.9.6', '>=3.9.0, <=3.9.9; 3.9.9 tested'));
+  assert.ok(!satisfiesRange('3.10.3', '>=3.9.0, <=3.9.9; 3.9.9 tested'));
+  assert.ok(!satisfiesRange('3.8.3', '>=3.9.0, <=3.9.9; 3.9.9 tested'));
+  assert.equal(parseRange('; 3.9.9 tested'), null);
+});
+
 test('an unreadable range is reported for every template using the package, to be checked by hand', () => {
   const advisory = {
     ...nuxtRouteRuleAdvisory,

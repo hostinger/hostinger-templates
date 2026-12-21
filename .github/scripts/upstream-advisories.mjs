@@ -31,7 +31,8 @@ export function parseRange(range) {
   if (!range?.trim()) {
     return null;
   }
-  const alternatives = range.split('||').map((alternative) => {
+  const [comparators] = range.split(';');
+  const alternatives = comparators.split('||').map((alternative) => {
     if (alternative.replace(COMPARATOR, '').replace(/[\s,]/g, '') !== '') {
       return null;
     }
