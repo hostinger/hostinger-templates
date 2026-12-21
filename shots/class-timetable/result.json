@@ -1,0 +1,50 @@
+{
+  "ok": true,
+  "status": 200,
+  "contentType": "text/html",
+  "bytes": 20803,
+  "port": 4173,
+  "visual": {
+    "ok": true,
+    "thumbnail": {
+      "name": "thumbnail",
+      "ok": true,
+      "mismatchRatio": 0.018435956790123456,
+      "diffPixels": 23893,
+      "failRatio": 0.25,
+      "expected": {
+        "width": 1440,
+        "height": 900
+      },
+      "actual": {
+        "width": 1440,
+        "height": 900
+      },
+      "compared": {
+        "width": 1440,
+        "height": 900
+      },
+      "heightDelta": 0
+    },
+    "homepage": {
+      "name": "homepage",
+      "ok": true,
+      "mismatchRatio": 0.019405982905982905,
+      "diffPixels": 90820,
+      "failRatio": 0.3,
+      "expected": {
+        "width": 1440,
+        "height": 3251
+      },
+      "actual": {
+        "width": 1440,
+        "height": 3250
+      },
+      "compared": {
+        "width": 1440,
+        "height": 3250
+      },
+      "heightDelta": -1
+    }
+  }
+}
