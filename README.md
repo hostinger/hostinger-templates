@@ -221,9 +221,10 @@ push can't change what they deploy without review.
   they ask for, refreshes the lockfile with them, and lists what it kept and
   dropped in the PR. A kept override is narrowed to the older copies when
   upstream also resolves a newer one, and an npm template's direct dependency
-  moves to its override's range. Our other bumps are dropped; if upstream still ships the
-  vulnerable version, Dependabot opens the PR again. `dependabot.yml` is generated from `templates/`
-  (`node .github/scripts/dependabot-config.mjs --write`), and
+  is raised when its range allows versions below the override's. Our other
+  bumps are dropped; if upstream still ships the vulnerable version,
+  Dependabot opens the PR again. `dependabot.yml` is generated from
+  `templates/` (`node .github/scripts/dependabot-config.mjs --write`), and
   `validate-catalog` fails when it is out of date.
 - `Upstream sync` runs every Monday in the private
   `hostinger/hostinger-templates-automation` repository, which holds the

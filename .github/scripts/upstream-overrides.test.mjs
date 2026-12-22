@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { npmLockVersions } from './upstream-advisories.mjs';
 import { onlyDependencyVersionsDiffer, onlyWorkspaceOverridesDiffer } from './upstream-copy.mjs';
 import { planOverrides } from './upstream-overrides.mjs';
 
@@ -100,23 +101,49 @@ test('npm overrides are carried in package.json, nested ones as a whole', () => 
   assert.ok(onlyDependencyVersionsDiffer(JSON.parse(next['package.json']), written));
 });
 
-test('a direct npm dependency below a kept override moves to its range; newer ones stay', () => {
+test('a direct npm range that allows versions below its kept override is raised, never lowered', () => {
   const next = npm(
-    { dependencies: { vite: '^7.0.0', sharp: '^0.36.0' }, devDependencies: { undici: '8.1.0' } },
-    { vite: '7.3.0', sharp: '0.36.0', 'old/node_modules/sharp': '0.34.5', undici: '8.1.0' },
+    { dependencies: { vite: '^7.0.0', sharp: '^0.36.0', svgo: '^4.0.0', yaml: '>=1', katex: 'npm:other@^0.18.0' }, devDependencies: { undici: '8.1.0' } },
+    {
+      vite: '7.3.0',
+      sharp: '0.36.0',
+      'old/node_modules/sharp': '0.34.5',
+      svgo: '4.2.0',
+      'old/node_modules/svgo': '4.0.1',
+      yaml: '2.9.0',
+      'old/node_modules/yaml': '1.10.0',
+      katex: '0.18.0',
+      undici: '8.1.0',
+    },
   );
   const plan = planOverrides({
     pinned: npm({}),
-    copy: npm({ overrides: { vite: '^8.0.0', sharp: '^0.35.6', 'undici@<8.12.2': '^8.12.2' } }),
+    copy: npm({ overrides: { vite: '^8.0.0', sharp: '^0.35.6', svgo: '^4.1.0', yaml: '^1.10.3', katex: '^0.19.1', 'undici@<8.12.2': '^8.12.2' } }),
     next,
   });
   const written = JSON.parse(plan.files['package.json']);
   assert.deepEqual(written, {
-    dependencies: { vite: '^8.0.0', sharp: '^0.36.0' },
+    dependencies: { vite: '^8.0.0', sharp: '^0.36.0', svgo: '^4.2.0', yaml: '^2.9.0', katex: 'npm:other@^0.18.0' },
     devDependencies: { undici: '^8.12.2' },
-    overrides: { vite: '^8.0.0', 'sharp@<0.35.6': '^0.35.6', 'undici@<8.12.2': '^8.12.2' },
+    overrides: {
+      vite: '^8.0.0',
+      'sharp@<0.35.6': '^0.35.6',
+      'svgo@<4.1.0': '^4.1.0',
+      'yaml@<1.10.3': '^1.10.3',
+      katex: '^0.19.1',
+      'undici@<8.12.2': '^8.12.2',
+    },
   });
   assert.ok(onlyDependencyVersionsDiffer(JSON.parse(next['package.json']), written));
+});
+
+test('locked npm copies below a kept override are dropped, so npm resolves them again', () => {
+  const plan = planOverrides({
+    pinned: npm({}),
+    copy: npm({ overrides: { sharp: '^0.35.6', typography: { '.': '^0.5.20', 'css-what': '^8.1.0' } } }),
+    next: npm({}, { sharp: '0.35.7', 'old/node_modules/sharp': '0.34.5', 'old/node_modules/sharp/node_modules/color': '1.0.0', typography: '0.5.19', 'typography/node_modules/css-what': '7.0.0', '@scope/sharp': '0.1.0' }),
+  });
+  assert.deepEqual(npmLockVersions(plan.files['package-lock.json']), new Map([['sharp', new Set(['0.35.7'])], ['@scope/sharp', new Set(['0.1.0'])]]));
 });
 
 test('package.json keeps upstream indentation', () => {

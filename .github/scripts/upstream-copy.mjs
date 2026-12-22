@@ -206,7 +206,7 @@ export function parseWorkspaceOverride(line) {
   return match && [match[2], match[4]];
 }
 
-function isRegistryRange(value) {
+export function isRegistryRange(value) {
   return typeof value === 'string' && value.trim() !== '' && !/[:/\\]/.test(value);
 }
 

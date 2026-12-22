@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { commandEnv, packageManagerCommand } from './template-commands.mjs';
 import { compareVersions, npmLockVersions, pnpmLockVersions } from './upstream-advisories.mjs';
-import { actualEntries, dropFetchedCommit, expectedEntries, fetchCommit, parseWorkspaceOverride, readBlob, splitOverridesBlock, templateRoot } from './upstream-copy.mjs';
+import { actualEntries, dropFetchedCommit, expectedEntries, fetchCommit, isRegistryRange, parseWorkspaceOverride, readBlob, splitOverridesBlock, templateRoot } from './upstream-copy.mjs';
 
 // Security overrides we added to a vendored template, carried over to the
 // upstream commit the weekly sync moves it to. Dependabot can't restore one
@@ -79,7 +79,7 @@ export function planOverrides({ pinned, copy, next }) {
   const kept = needed.map(([key, value]) => [narrowKey(key, value, versions), value]);
   return {
     manager,
-    files: kept.length ? { [manifest]: write(next[manifest], Object.fromEntries(kept), next[lockfile]) } : {},
+    files: kept.length ? write(next, Object.fromEntries(kept)) : {},
     kept: kept.map(describe),
     dropped: dropped.map(describe),
   };
@@ -125,31 +125,62 @@ function managerOf(files) {
   return Object.keys(MANAGERS).find((manager) => files[MANAGERS[manager].lockfile] !== undefined) ?? null;
 }
 
-function writePackageOverrides(text, overrides, lockfile) {
+function writePackageOverrides(files, overrides) {
+  const { [PACKAGE_JSON]: text, 'package-lock.json': lockfile } = files;
   const manifest = JSON.parse(text);
-  const { packages = {} } = JSON.parse(lockfile);
-  // npm refuses an override that disagrees with a direct dependency.
+  const lock = JSON.parse(lockfile);
+  const packages = lock.packages ?? {};
   for (const [key, range] of Object.entries(overrides).filter(([, value]) => typeof value === 'string')) {
     const name = packageName(key);
     const field = DIRECT_FIELDS.find((candidate) => manifest[candidate]?.[name]);
     const resolved = packages[`node_modules/${name}`]?.version;
-    if (field && resolved && isBelow(resolved, range)) {
-      manifest[field][name] = range;
+    if (field && resolved) {
+      manifest[field][name] = directRange(manifest[field][name], range, resolved);
     }
   }
+  dropOldCopies(packages, overrides);
   const indent = text.match(/^\{\r?\n([ \t]+)/)?.[1] ?? 2;
-  return `${JSON.stringify({ ...manifest, overrides: { ...manifest.overrides, ...overrides } }, null, indent)}\n`;
+  return {
+    [PACKAGE_JSON]: `${JSON.stringify({ ...manifest, overrides: { ...manifest.overrides, ...overrides } }, null, indent)}\n`,
+    'package-lock.json': `${JSON.stringify(lock, null, 2)}\n`,
+  };
+}
+
+// npm can leave a locked copy in place that a new override rules out, so those
+// copies and what is nested in them go before npm resolves the lockfile again.
+function dropOldCopies(packages, overrides, parent) {
+  for (const [key, range] of Object.entries(overrides)) {
+    const name = key === '.' ? parent : packageName(key);
+    if (typeof range === 'object') {
+      dropOldCopies(packages, range, name);
+      continue;
+    }
+    const old = Object.keys(packages).filter((path) => path.endsWith(`node_modules/${name}`) && packages[path].version && isBelow(packages[path].version, range));
+    Object.keys(packages)
+      .filter((path) => old.some((copy) => `${path}/`.startsWith(`${copy}/`)))
+      .forEach((path) => delete packages[path]);
+  }
+}
+
+// npm refuses an override that also matches a direct dependency declared with
+// another range, so that range may not allow versions below the override's.
+function directRange(declared, range, resolved) {
+  const minimum = minimumVersion(declared);
+  if (!isRegistryRange(declared) || (minimum !== null && !isBelow(minimum, range))) {
+    return declared;
+  }
+  return isBelow(resolved, range) ? range : `^${resolved}`;
 }
 
 function readWorkspaceOverrides(text) {
   return Object.fromEntries(overridesBlock(text).overrides.map(parseWorkspaceOverride).filter(Boolean));
 }
 
-function writeWorkspaceOverrides(text, overrides) {
+function writeWorkspaceOverrides({ 'pnpm-workspace.yaml': text }, overrides) {
   const block = overridesBlock(text);
   const upstream = block.overrides.filter((line) => !Object.hasOwn(overrides, parseWorkspaceOverride(line)?.[0] ?? ''));
   const own = Object.entries(overrides).map(([key, range]) => `  '${key}': '${range}'`);
-  return `${[block.rest, 'overrides:', ...upstream, ...own].filter(Boolean).join('\n')}\n`;
+  return { 'pnpm-workspace.yaml': `${[block.rest, 'overrides:', ...upstream, ...own].filter(Boolean).join('\n')}\n` };
 }
 
 function overridesBlock(text) {
