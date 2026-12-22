@@ -257,7 +257,8 @@ copy with `git read-tree`, not by copying files (see the README's
   (`node .github/scripts/dependabot-config.mjs --write` regenerates it).
 - The weekly `upstream-sync` workflow opens a PR on `upstream-sync/<id>`
   when a newer release or branch commit passes the same rules. The PR updates
-  the copy and the pin in one commit; its Template gate and Hostinger preview
+  the copy and the pin in one commit and keeps our security overrides that
+  upstream still needs; its Template gate and Hostinger preview
   prove it builds. A person reviews and merges it.
 - The Template gate builds, lints, audits and previews the copy like any
   template, with narrow exceptions because we don't edit upstream code: it

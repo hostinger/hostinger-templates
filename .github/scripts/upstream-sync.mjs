@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { checkPin, createUpstreamClient, latestPin } from './repo-evaluation/upstream.mjs';
+import { copyTree, keepOverrides } from './upstream-overrides.mjs';
 import {
   actualEntries,
   diffEntries,
@@ -21,11 +22,13 @@ import {
 //
 //   upstream-sync.mjs check
 //       writes upstream-sync.json: every vendored template whose newer
-//       release or branch commit passes the Template gate's pin checks
+//       release or branch commit passes the Template gate's pin checks, with
+//       the dependency files that keep our security overrides. It runs the
+//       package manager on upstream's files, so it gets no write token.
 //   upstream-sync.mjs push <id> [--base <rev>] [--dry-run]
 //       builds one commit on top of --base (default HEAD) that turns
-//       templates/<id>/ into the upstream tree at the checked commit and
-//       moves source.ref/commit in templates.json, then points
+//       templates/<id>/ into the upstream tree at the checked commit, plus
+//       the dependency files from check, and moves source.ref/commit in templates.json, then points
 //       upstream-sync/<id> at it and writes pr-body.md. It skips a branch
 //       with commits it didn't make and a pin whose PR was closed unmerged.
 //       --dry-run prints the plan and writes nothing to GitHub.
@@ -92,7 +95,7 @@ export function planSync({ id, diff, catalogSha }) {
   };
 }
 
-export function renderBody({ id, repository, from, to, counts }) {
+export function renderBody({ id, repository, from, to, counts, overrides }) {
   const compare = `https://github.com/${repository}/compare/${from.commit}...${to.commit}`;
   return [
     `Syncs the vendored \`${id}\` template from \`${label(from)}\` to \`${label(to)}\` of [${repository}](https://github.com/${repository}).`,
@@ -100,6 +103,7 @@ export function renderBody({ id, repository, from, to, counts }) {
     `- Upstream changes: ${compare}`,
     to.publishedAt ? `- Release: ${to.url} (published ${to.publishedAt.slice(0, 10)})` : `- Commit: ${to.url}`,
     `- \`${templateRoot(id)}/\`: ${counts.added} added, ${counts.changed} changed, ${counts.removed} removed (\`preview/\` untouched)`,
+    ...renderOverrides(overrides),
     '- Checked before opening: the ref points at the commit, the license is still the one in `source.license`, and the deployability rules pass at the new commit.',
     '',
     `The Template gate checks that \`${templateRoot(id)}/\` is the upstream tree at the new commit and builds, lints and audits it. ` +
@@ -108,6 +112,14 @@ export function renderBody({ id, repository, from, to, counts }) {
     '',
     'Opened by the weekly `upstream-sync` workflow, which never merges.',
   ].join('\n');
+}
+
+function renderOverrides(overrides) {
+  const list = (items) => items.map((item) => `\`${item}\``).join(', ');
+  return [
+    overrides.kept.length && `- Kept our security overrides and refreshed the lockfile with them: ${list(overrides.kept)}`,
+    overrides.dropped.length && `- Dropped our overrides that upstream no longer needs: ${list(overrides.dropped)}`,
+  ].filter(Boolean);
 }
 
 async function check() {
@@ -123,7 +135,12 @@ async function check() {
         continue;
       }
       const { problems } = await checkPin({ ...entry.source, ref: latest.ref, commit: latest.commit }, client);
-      rows.push({ ...row, status: problems.length ? 'blocked' : 'update', problems });
+      if (problems.length) {
+        rows.push({ ...row, status: 'blocked', problems });
+        continue;
+      }
+      const overrides = keepOverrides(process.cwd(), { id: entry.id, source: entry.source, commit: latest.commit });
+      rows.push({ ...row, status: 'update', problems, overrides });
     } catch (error) {
       rows.push({ ...row, status: 'error', problems: [error.message] });
     }
@@ -148,6 +165,9 @@ async function push(id, { base, dryRun }) {
   if (source?.commit !== row.from.commit) {
     fail(`${id} is pinned to ${source?.commit ?? 'nothing'} at ${base}, not ${row.from.commit}; re-run check`);
   }
+  if (row.overrides.copyTree !== copyTree(gitDir, baseCommit, id)) {
+    fail(`templates/${id}/ changed at ${base} since its overrides were checked; re-run check`);
+  }
 
   fetchCommit(gitDir, source.repository, row.to.commit);
   try {
@@ -160,7 +180,8 @@ async function push(id, { base, dryRun }) {
       fail(`${id} can't be synced to ${label(row.to)}: ${problems.join('; ')}`);
     }
 
-    const diff = diffEntries(expected, actualEntries(gitDir, baseCommit, id));
+    const synced = replaceFiles(gitDir, expected, row.overrides.files);
+    const diff = diffEntries(synced, actualEntries(gitDir, baseCommit, id));
     const catalog = updateCatalog(catalogText, id, row.to);
     const catalogSha = execFileSync('git', ['hash-object', '--stdin'], { cwd: gitDir, input: catalog, encoding: 'utf8' }).trim();
     const plan = planSync({ id, diff, catalogSha });
@@ -173,7 +194,7 @@ async function push(id, { base, dryRun }) {
 
     const branch = `${BRANCH_PREFIX}${id}`;
     const title = `Sync ${id} with ${source.repository} ${label(row.to)}`;
-    writeFileSync('pr-body.md', `${renderBody({ id, repository: source.repository, from: row.from, to: row.to, counts: plan.counts })}\n`);
+    writeFileSync('pr-body.md', `${renderBody({ id, repository: source.repository, from: row.from, to: row.to, counts: plan.counts, overrides: row.overrides })}\n`);
 
     if (dryRun) {
       const baseTree = git(gitDir, 'rev-parse', `${baseCommit}^{tree}`);
@@ -214,6 +235,16 @@ async function push(id, { base, dryRun }) {
   } finally {
     dropFetchedCommit(gitDir, row.to.commit);
   }
+}
+
+function replaceFiles(gitDir, entries, files) {
+  return entries.map((entry) => {
+    if (!Object.hasOwn(files, entry.path)) {
+      return entry;
+    }
+    const sha = execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: gitDir, input: files[entry.path], encoding: 'utf8' }).trim();
+    return { ...entry, sha };
+  });
 }
 
 // Why push must leave the branch alone, or null when it may move it.

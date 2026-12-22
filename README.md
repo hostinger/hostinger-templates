@@ -216,10 +216,15 @@ push can't change what they deploy without review.
 - Dependabot opens grouped security PRs for vendored folders like any other
   template, so they stay patched between upstream syncs. `check-vendored`
   accepts those dependency updates (see above) and notes them in its summary.
-  An upstream sync replaces the copy with upstream's files, dropping our
-  bumps; if upstream still ships the vulnerable version, Dependabot opens the
-  PR again. `dependabot.yml` is generated from `templates/`
-  (`node .github/scripts/dependabot-config.mjs --write`), and
+  An upstream sync replaces the copy with upstream's files. It keeps the
+  overrides we added while upstream still resolves a package below the version
+  they ask for, refreshes the lockfile with them, and lists what it kept and
+  dropped in the PR. A kept override is narrowed to the older copies when
+  upstream also resolves a newer one, and an npm template's direct dependency
+  is raised when its range allows versions below the override's. Our other
+  bumps are dropped; if upstream still ships the vulnerable version,
+  Dependabot opens the PR again. `dependabot.yml` is generated from
+  `templates/` (`node .github/scripts/dependabot-config.mjs --write`), and
   `validate-catalog` fails when it is out of date.
 - `Upstream sync` runs every Monday in the private
   `hostinger/hostinger-templates-automation` repository, which holds the
@@ -256,6 +261,8 @@ To add one, or to import a sync too large for the bot:
 
    Remove `source.exclude` paths the same way
    (`git rm -r -q --ignore-unmatch templates/<id>/<path>`), then add `preview/`.
+   On a re-import, also add back the overrides upstream still needs and refresh
+   the lockfile.
 3. Add or update the entry with its `source`, regenerate `dependabot.yml`
    for a new template, and run `node .github/scripts/check-vendored.mjs --all`. The rules are in
    [TEMPLATE_SCHEMA.md](skills/create-repository/TEMPLATE_SCHEMA.md#upstream-templates).

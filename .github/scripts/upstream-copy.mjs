@@ -107,8 +107,9 @@ const SUPPORTED_LOCKFILES = ['package-lock.json', 'pnpm-lock.yaml'];
 const PNPM_WORKSPACE = 'pnpm-workspace.yaml';
 const VERSION_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
 
-// Dependabot keeps vendored templates patched between upstream syncs, and the
-// next sync replaces its changes with upstream's files. So the root lockfile
+// Dependabot keeps vendored templates patched between upstream syncs. The next
+// sync replaces its changes with upstream's files, keeping only the overrides
+// upstream still needs (see upstream-overrides.mjs). So the root lockfile
 // may differ from upstream in any way, the root package.json only in the
 // versions of packages it already lists and in overrides, and the root
 // pnpm-workspace.yaml (where pnpm 11+ reads overrides) only in its top-level
@@ -175,10 +176,10 @@ export function onlyDependencyVersionsDiffer(upstream, copy) {
 export function onlyWorkspaceOverridesDiffer(upstream, copy) {
   const before = splitOverridesBlock(upstream);
   const after = splitOverridesBlock(copy);
-  return Boolean(before && after) && before.rest === after.rest && after.overrides.every((line) => isWorkspaceOverride(line));
+  return Boolean(before && after) && before.rest === after.rest && after.overrides.every((line) => isRegistryRange(parseWorkspaceOverride(line)?.[1]));
 }
 
-function splitOverridesBlock(text) {
+export function splitOverridesBlock(text) {
   const rest = [];
   const overrides = [];
   let inBlock = false;
@@ -199,12 +200,13 @@ function splitOverridesBlock(text) {
   return blocks > 1 ? null : { rest: rest.join('\n').trimEnd(), overrides };
 }
 
-function isWorkspaceOverride(line) {
+// [key, range] for a plain "key: range" line, or null.
+export function parseWorkspaceOverride(line) {
   const match = line.match(/^ {2}(['"]?)([^'"\s#][^'"#]*?)\1:\s*(['"]?)([^'"#]+?)\3\s*$/);
-  return Boolean(match) && isRegistryRange(match[4]);
+  return match && [match[2], match[4]];
 }
 
-function isRegistryRange(value) {
+export function isRegistryRange(value) {
   return typeof value === 'string' && value.trim() !== '' && !/[:/\\]/.test(value);
 }
 
