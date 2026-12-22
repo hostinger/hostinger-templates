@@ -34,6 +34,16 @@ test('an override upstream caught up with is dropped, so it cannot hold upstream
   assert.deepEqual(plan.dropped, ['sharp: ^0.35.6', 'gone: ^1.0.0']);
 });
 
+test('an override for every copy is narrowed when upstream also resolves a safe one', () => {
+  const plan = planOverrides({
+    pinned: pnpm(WORKSPACE),
+    copy: pnpm(`${WORKSPACE}overrides:\n  postcss-selector-parser: ^6.1.6\n  '@scope/old': ^2.0.0\n`),
+    next: pnpm(WORKSPACE, 'postcss-selector-parser@6.0.10', 'postcss-selector-parser@7.1.0', '@scope/old@1.0.0'),
+  });
+  assert.deepEqual(plan.kept, ['postcss-selector-parser@<6.1.6: ^6.1.6', '@scope/old: ^2.0.0']);
+  assert.match(plan.files['pnpm-workspace.yaml'], /'postcss-selector-parser@<6\.1\.6': '\^6\.1\.6'/);
+});
+
 test('nothing is written when upstream needs none of our overrides', () => {
   const plan = planOverrides({
     pinned: pnpm(WORKSPACE),
@@ -87,6 +97,25 @@ test('npm overrides are carried in package.json, nested ones as a whole', () => 
   const written = JSON.parse(plan.files['package.json']);
   assert.deepEqual(written.overrides, { yaml: '>=2.8.3', 'astro-compress': { sharp: '^0.35.3', svgo: '^4.1.0' } });
   assert.deepEqual(plan.dropped, ['css-what: ^8.1.0']);
+  assert.ok(onlyDependencyVersionsDiffer(JSON.parse(next['package.json']), written));
+});
+
+test('a direct npm dependency below a kept override moves to its range; newer ones stay', () => {
+  const next = npm(
+    { dependencies: { vite: '^7.0.0', sharp: '^0.36.0' }, devDependencies: { undici: '8.1.0' } },
+    { vite: '7.3.0', sharp: '0.36.0', 'old/node_modules/sharp': '0.34.5', undici: '8.1.0' },
+  );
+  const plan = planOverrides({
+    pinned: npm({}),
+    copy: npm({ overrides: { vite: '^8.0.0', sharp: '^0.35.6', 'undici@<8.12.2': '^8.12.2' } }),
+    next,
+  });
+  const written = JSON.parse(plan.files['package.json']);
+  assert.deepEqual(written, {
+    dependencies: { vite: '^8.0.0', sharp: '^0.36.0' },
+    devDependencies: { undici: '^8.12.2' },
+    overrides: { vite: '^8.0.0', 'sharp@<0.35.6': '^0.35.6', 'undici@<8.12.2': '^8.12.2' },
+  });
   assert.ok(onlyDependencyVersionsDiffer(JSON.parse(next['package.json']), written));
 });
 

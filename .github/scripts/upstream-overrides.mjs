@@ -30,28 +30,25 @@ const MANAGERS = {
     relock: ['install', '--lockfile-only', '--no-frozen-lockfile', '--ignore-scripts', '--ignore-pnpmfile'],
   },
 };
+const DIRECT_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies'];
 const DEPENDENCY_FILES = [PACKAGE_JSON, ...Object.values(MANAGERS).flatMap(({ lockfile, manifest }) => [lockfile, manifest])];
 
 // What the sync of id to commit must write to keep our overrides: files maps
 // root paths to their new content, kept and dropped describe the overrides,
-// and copyTree is the copy they were read from. Null when we added none.
+// and copyTree is the copy they were read from.
 export function keepOverrides(gitDir, { id, source, commit, base = 'HEAD' }) {
   const commits = [source.commit, commit];
   try {
     commits.forEach((sha) => fetchCommit(gitDir, source.repository, sha));
     const [pinned, next] = commits.map((sha) => dependencyFiles(gitDir, expectedEntries(gitDir, sha, source.directory, source.exclude)));
     const plan = planOverrides({ pinned, copy: dependencyFiles(gitDir, actualEntries(gitDir, base, id)), next });
+    const checked = { copyTree: copyTree(gitDir, base, id), files: {}, kept: [], dropped: [] };
     if (!plan) {
-      return null;
+      return checked;
     }
     const { manager, files, kept, dropped } = plan;
     const { lockfile } = MANAGERS[manager];
-    return {
-      copyTree: copyTree(gitDir, base, id),
-      files: kept.length ? { ...files, [lockfile]: relock(manager, { ...next, ...files }) } : {},
-      kept,
-      dropped,
-    };
+    return { ...checked, files: kept.length ? { ...files, [lockfile]: relock(manager, { ...next, ...files }) } : {}, kept, dropped };
   } finally {
     commits.forEach((sha) => dropFetchedCommit(gitDir, sha));
   }
@@ -77,11 +74,12 @@ export function planOverrides({ pinned, copy, next }) {
   }
 
   const versions = lockVersions(next[lockfile]);
-  const kept = own.filter(([key, value]) => isNeeded(key, value, versions));
-  const dropped = own.filter((override) => !kept.includes(override));
+  const needed = own.filter(([key, value]) => isNeeded(key, value, versions));
+  const dropped = own.filter((override) => !needed.includes(override));
+  const kept = needed.map(([key, value]) => [narrowKey(key, value, versions), value]);
   return {
     manager,
-    files: kept.length ? { [manifest]: write(next[manifest], Object.fromEntries(kept)) } : {},
+    files: kept.length ? { [manifest]: write(next[manifest], Object.fromEntries(kept), next[lockfile]) } : {},
     kept: kept.map(describe),
     dropped: dropped.map(describe),
   };
@@ -93,8 +91,20 @@ function isNeeded(key, value, versions) {
   if (typeof value === 'object') {
     return Object.entries(value).some(([nested, range]) => isNeeded(nested === '.' ? key : nested, range, versions));
   }
-  const minimum = minimumVersion(value);
-  return minimum === null || [...(versions.get(packageName(key)) ?? [])].some((version) => compareVersions(version, minimum) < 0);
+  return minimumVersion(value) === null || [...(versions.get(packageName(key)) ?? [])].some((version) => isBelow(version, value));
+}
+
+// An override for every copy would pull the ones upstream already resolves at
+// or above its minimum back down, so then it targets only the older copies.
+function narrowKey(key, value, versions) {
+  const minimum = typeof value === 'string' ? minimumVersion(value) : null;
+  const hasSafeCopy = minimum !== null && [...(versions.get(key) ?? [])].some((version) => !isBelow(version, value));
+  return hasSafeCopy ? `${key}@<${minimum}` : key;
+}
+
+function isBelow(version, range) {
+  const minimum = minimumVersion(range);
+  return minimum !== null && compareVersions(version, minimum) < 0;
 }
 
 // Null for a range without one clear lower bound.
@@ -115,8 +125,18 @@ function managerOf(files) {
   return Object.keys(MANAGERS).find((manager) => files[MANAGERS[manager].lockfile] !== undefined) ?? null;
 }
 
-function writePackageOverrides(text, overrides) {
+function writePackageOverrides(text, overrides, lockfile) {
   const manifest = JSON.parse(text);
+  const { packages = {} } = JSON.parse(lockfile);
+  // npm refuses an override that disagrees with a direct dependency.
+  for (const [key, range] of Object.entries(overrides).filter(([, value]) => typeof value === 'string')) {
+    const name = packageName(key);
+    const field = DIRECT_FIELDS.find((candidate) => manifest[candidate]?.[name]);
+    const resolved = packages[`node_modules/${name}`]?.version;
+    if (field && resolved && isBelow(resolved, range)) {
+      manifest[field][name] = range;
+    }
+  }
   const indent = text.match(/^\{\r?\n([ \t]+)/)?.[1] ?? 2;
   return `${JSON.stringify({ ...manifest, overrides: { ...manifest.overrides, ...overrides } }, null, indent)}\n`;
 }

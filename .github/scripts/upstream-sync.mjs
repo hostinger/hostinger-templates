@@ -117,8 +117,8 @@ export function renderBody({ id, repository, from, to, counts, overrides }) {
 function renderOverrides(overrides) {
   const list = (items) => items.map((item) => `\`${item}\``).join(', ');
   return [
-    overrides?.kept.length && `- Kept our security overrides and refreshed the lockfile with them: ${list(overrides.kept)}`,
-    overrides?.dropped.length && `- Dropped our overrides that upstream no longer needs: ${list(overrides.dropped)}`,
+    overrides.kept.length && `- Kept our security overrides and refreshed the lockfile with them: ${list(overrides.kept)}`,
+    overrides.dropped.length && `- Dropped our overrides that upstream no longer needs: ${list(overrides.dropped)}`,
   ].filter(Boolean);
 }
 
@@ -165,7 +165,7 @@ async function push(id, { base, dryRun }) {
   if (source?.commit !== row.from.commit) {
     fail(`${id} is pinned to ${source?.commit ?? 'nothing'} at ${base}, not ${row.from.commit}; re-run check`);
   }
-  if (row.overrides && row.overrides.copyTree !== copyTree(gitDir, baseCommit, id)) {
+  if (row.overrides.copyTree !== copyTree(gitDir, baseCommit, id)) {
     fail(`templates/${id}/ changed at ${base} since its overrides were checked; re-run check`);
   }
 
@@ -180,7 +180,7 @@ async function push(id, { base, dryRun }) {
       fail(`${id} can't be synced to ${label(row.to)}: ${problems.join('; ')}`);
     }
 
-    const synced = replaceFiles(gitDir, expected, row.overrides?.files);
+    const synced = replaceFiles(gitDir, expected, row.overrides.files);
     const diff = diffEntries(synced, actualEntries(gitDir, baseCommit, id));
     const catalog = updateCatalog(catalogText, id, row.to);
     const catalogSha = execFileSync('git', ['hash-object', '--stdin'], { cwd: gitDir, input: catalog, encoding: 'utf8' }).trim();
@@ -237,7 +237,7 @@ async function push(id, { base, dryRun }) {
   }
 }
 
-function replaceFiles(gitDir, entries, files = {}) {
+function replaceFiles(gitDir, entries, files) {
   return entries.map((entry) => {
     if (!Object.hasOwn(files, entry.path)) {
       return entry;

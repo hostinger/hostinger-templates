@@ -75,6 +75,7 @@ test('the PR body links the upstream compare and counts the files', () => {
     from: { ref: 'v1', commit: sha('1') },
     to: { ref: 'v2', commit: sha('2'), publishedAt: '2026-11-01T00:00:00Z', url: 'https://github.com/o/r/releases/tag/v2' },
     counts: { added: 1, changed: 2, removed: 3 },
+    overrides: { kept: [], dropped: [] },
   });
   assert.match(body, new RegExp(`https://github.com/o/r/compare/${sha('1')}\\.\\.\\.${sha('2')}`));
   assert.match(body, /1 added, 2 changed, 3 removed/);
@@ -151,8 +152,12 @@ test('push --dry-run plans the sync from a local upstream commit without calling
   const source = { repository: 'o/r', track: 'branch', ref: 'main', commit: v1, license: 'MIT' };
   write('templates.json', `${JSON.stringify({ templates: [{ id: 'app', source }] }, null, 2)}\n`);
   commit('vendor v1');
-  const writeRow = (row = {}) =>
-    write('upstream-sync.json', JSON.stringify([{ id: 'app', repository: 'o/r', status: 'update', from: { ref: 'main', commit: v1 }, to: { ref: 'main', commit: v2, url: 'u' }, ...row }]));
+  const unchanged = { copyTree: git('rev-parse', 'HEAD:templates/app'), files: {}, kept: [], dropped: [] };
+  const writeRow = (overrides) =>
+    write(
+      'upstream-sync.json',
+      JSON.stringify([{ id: 'app', repository: 'o/r', status: 'update', from: { ref: 'main', commit: v1 }, to: { ref: 'main', commit: v2, url: 'u' }, overrides: { ...unchanged, ...overrides } }]),
+    );
 
   const script = join(dirname(fileURLToPath(import.meta.url)), 'upstream-sync.mjs');
   const push = () => {
@@ -180,11 +185,10 @@ test('push --dry-run plans the sync from a local upstream commit without calling
   assert.equal(git('for-each-ref', 'refs/vendored'), '');
 
   const lockfile = '{"patched":true}\n';
-  const overrides = { copyTree: git('rev-parse', 'HEAD:templates/app'), files: { 'package-lock.json': lockfile }, kept: ['css-what: ^8.1.0'], dropped: [] };
-  writeRow({ overrides });
+  writeRow({ files: { 'package-lock.json': lockfile }, kept: ['css-what: ^8.1.0'] });
   const patched = push().tree.find(({ path }) => path === 'templates/app/package-lock.json');
   assert.equal(git('cat-file', 'blob', patched.sha), lockfile.trim());
 
-  writeRow({ overrides: { ...overrides, copyTree: v1 } });
+  writeRow({ copyTree: v1 });
   assert.throws(push, (error) => /changed at HEAD since its overrides were checked/.test(error.stdout));
 });

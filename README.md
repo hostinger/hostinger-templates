@@ -219,7 +219,9 @@ push can't change what they deploy without review.
   An upstream sync replaces the copy with upstream's files. It keeps the
   overrides we added while upstream still resolves a package below the version
   they ask for, refreshes the lockfile with them, and lists what it kept and
-  dropped in the PR. Our other bumps are dropped; if upstream still ships the
+  dropped in the PR. A kept override is narrowed to the older copies when
+  upstream also resolves a newer one, and an npm template's direct dependency
+  moves to its override's range. Our other bumps are dropped; if upstream still ships the
   vulnerable version, Dependabot opens the PR again. `dependabot.yml` is generated from `templates/`
   (`node .github/scripts/dependabot-config.mjs --write`), and
   `validate-catalog` fails when it is out of date.
