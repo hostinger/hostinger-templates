@@ -79,6 +79,15 @@ test('the PR body links the upstream compare and counts the files', () => {
   assert.match(body, new RegExp(`https://github.com/o/r/compare/${sha('1')}\\.\\.\\.${sha('2')}`));
   assert.match(body, /1 added, 2 changed, 3 removed/);
   assert.match(body, /published 2026-11-01/);
+  assert.doesNotMatch(body, /overrides/);
+});
+
+test('the PR body lists the overrides the sync kept and dropped', () => {
+  const pin = { ref: 'main', commit: sha('1'), url: 'u' };
+  const overrides = { kept: ['css-what@<8.1.0: ^8.1.0', 'sharp: ^0.35.6'], dropped: ['katex: ^0.19.1'] };
+  const body = renderBody({ id: 'app', repository: 'o/r', from: pin, to: pin, counts: { added: 0, changed: 1, removed: 0 }, overrides });
+  assert.match(body, /Kept our security overrides.*`css-what@<8\.1\.0: \^8\.1\.0`, `sharp: \^0\.35\.6`/);
+  assert.match(body, /Dropped our overrides.*`katex: \^0\.19\.1`/);
 });
 
 test('a closed, unmerged PR for the same pin declines it; merged ones and other pins do not', () => {
@@ -142,11 +151,16 @@ test('push --dry-run plans the sync from a local upstream commit without calling
   const source = { repository: 'o/r', track: 'branch', ref: 'main', commit: v1, license: 'MIT' };
   write('templates.json', `${JSON.stringify({ templates: [{ id: 'app', source }] }, null, 2)}\n`);
   commit('vendor v1');
-  write('upstream-sync.json', JSON.stringify([{ id: 'app', repository: 'o/r', status: 'update', from: { ref: 'main', commit: v1 }, to: { ref: 'main', commit: v2, url: 'u' } }]));
+  const writeRow = (row = {}) =>
+    write('upstream-sync.json', JSON.stringify([{ id: 'app', repository: 'o/r', status: 'update', from: { ref: 'main', commit: v1 }, to: { ref: 'main', commit: v2, url: 'u' }, ...row }]));
 
   const script = join(dirname(fileURLToPath(import.meta.url)), 'upstream-sync.mjs');
-  const stdout = execFileSync('node', [script, 'push', 'app', '--dry-run'], { cwd: dir, encoding: 'utf8', env });
-  const plan = JSON.parse(stdout.slice(0, stdout.lastIndexOf('}') + 1));
+  const push = () => {
+    const stdout = execFileSync('node', [script, 'push', 'app', '--dry-run'], { cwd: dir, encoding: 'utf8', env });
+    return JSON.parse(stdout.slice(0, stdout.lastIndexOf('}') + 1));
+  };
+  writeRow();
+  const plan = push();
   const blob = (path) => git('rev-parse', `${v2}:${path}`);
 
   assert.equal(plan.branch, 'upstream-sync/app');
@@ -164,4 +178,13 @@ test('push --dry-run plans the sync from a local upstream commit without calling
   );
   assert.match(readFileSync(join(dir, 'pr-body.md'), 'utf8'), /1 added, 1 changed, 1 removed/);
   assert.equal(git('for-each-ref', 'refs/vendored'), '');
+
+  const lockfile = '{"patched":true}\n';
+  const overrides = { copyTree: git('rev-parse', 'HEAD:templates/app'), files: { 'package-lock.json': lockfile }, kept: ['css-what: ^8.1.0'], dropped: [] };
+  writeRow({ overrides });
+  const patched = push().tree.find(({ path }) => path === 'templates/app/package-lock.json');
+  assert.equal(git('cat-file', 'blob', patched.sha), lockfile.trim());
+
+  writeRow({ overrides: { ...overrides, copyTree: v1 } });
+  assert.throws(push, (error) => /changed at HEAD since its overrides were checked/.test(error.stdout));
 });
